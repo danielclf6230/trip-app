@@ -57,8 +57,8 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        CFBundleShortVersionString: 1.0.12
-        CFBundleVersion: "1.0.12"
+        CFBundleShortVersionString: 1.0.13
+        CFBundleVersion: "1.0.13"
     entitlements:
       path: trip-tools_iOS/trip-tools_iOS.entitlements
     scheme:
