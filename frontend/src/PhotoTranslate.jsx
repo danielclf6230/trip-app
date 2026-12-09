@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { translateLines, translationStatus } from "./api";
 import { createOcrWorker, defaultOcrLanguage, fileCanvas, ocrLanguages, recognizeImage } from "./ocr";
-import { latinOnlyLine, lineRegion } from "./translationFrame";
+import { cleanChineseTranslation, latinOnlyLine, lineRegion, normalizeOcrText, withoutPrice } from "./translationFrame";
 
 const unreadableTranslations = {
   "zh-Hant": "未能翻譯",
@@ -15,14 +15,33 @@ const photoLanguages = ocrLanguages.map((language) => language.code === "zh-Hant
 function detectedLines(data) {
   return (data.blocks ?? []).flatMap((block) =>
     block.paragraphs.flatMap((paragraph) => paragraph.lines),
-  ).filter((line) => /\p{L}/u.test(line.text) && line.confidence >= 40)
-    .sort((a, b) => a.bbox.y0 - b.bbox.y0 || a.bbox.x0 - b.bbox.x0)
-    .slice(0, 25)
-    .map((line) => ({ text: line.text.trim().slice(0, 300), box: line.bbox }));
+  ).filter((line) => /\p{L}/u.test(line.text) && line.confidence >= 25)
+    .map((line) => ({ text: line.text.trim(), box: line.bbox, confidence: line.confidence, words: line.words }));
 }
 
-async function rereadLatinLines(worker, image, lines, language, signal) {
-  const candidates = lines.filter((line) => latinOnlyLine(line.text, language)).slice(0, 10);
+function sameTextRegion(a, b) {
+  const sharedWidth = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
+  const sharedHeight = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+  return sharedWidth > Math.min(a.x1 - a.x0, b.x1 - b.x0) * 0.5 &&
+    sharedHeight > Math.min(a.y1 - a.y0, b.y1 - b.y0) * 0.5;
+}
+
+async function readPhotoLines(worker, image, language, signal) {
+  const first = detectedLines(await recognizeImage(worker, image, signal, true));
+  if (language !== "ja") return first;
+  const { PSM } = await import("tesseract.js");
+  signal.throwIfAborted();
+  await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
+  const extra = detectedLines(await recognizeImage(worker, image, signal, true));
+  for (const line of extra) {
+    if (line.confidence >= 55 && !first.some((existing) => sameTextRegion(existing.box, line.box))) first.push(line);
+  }
+  return first;
+}
+
+async function rereadUnclearLines(worker, image, lines, language, signal) {
+  const candidates = lines.filter((line) => latinOnlyLine(line.text, language) ||
+    language === "ja" && (line.confidence < 60 || /[a-z]{2}/i.test(line.text))).slice(0, 12);
   if (!candidates.length) return;
   const { PSM } = await import("tesseract.js");
   signal.throwIfAborted();
@@ -41,9 +60,12 @@ async function rereadLatinLines(worker, image, lines, language, signal) {
     });
     crop.getContext("2d").drawImage(image, left, top, width, height, 0, 0, crop.width, crop.height);
     const result = await recognizeImage(worker, crop, signal);
-    const text = result.text.trim().replace(/\s+/g, " ").slice(0, 300);
-    if (result.confidence >= 45 && /\p{L}/u.test(text) && !latinOnlyLine(text, language)) {
-      line.text = text;
+    const text = normalizeOcrText(result.text, language);
+    const originalLatin = (line.text.match(/[a-z]/gi) ?? []).length;
+    const retryLatin = (text.match(/[a-z]/gi) ?? []).length;
+    if (result.confidence >= Math.max(42, line.confidence - 8) && /\p{L}/u.test(text) &&
+        !latinOnlyLine(text, language) && (retryLatin < originalLatin || result.confidence > line.confidence + 8)) {
+      line.text = text.replace(/(?:[¥￥$€£₩]\s*)?\d[\d.,\s]*(?:円|元|圓)?$/u, "").trim() || line.text;
     }
   }
 }
@@ -121,12 +143,16 @@ export default function PhotoTranslate({ trip }) {
       signal.throwIfAborted();
       setImage(canvas);
       worker = await createOcrWorker(from, signal, { includeEnglish: false });
-      const found = detectedLines(await recognizeImage(worker, canvas, signal, true));
+      const found = (await readPhotoLines(worker, canvas, from, signal))
+        .map((line) => withoutPrice(line, from))
+        .filter((line) => line.box && /\p{L}/u.test(line.text))
+        .sort((a, b) => a.box.y0 - b.box.y0 || a.box.x0 - b.box.x0)
+        .slice(0, 100);
       if (!found.length) {
         setStatus("No text found. Try a closer, sharper photo.");
         return;
       }
-      await rereadLatinLines(worker, canvas, found, from, signal);
+      await rereadUnclearLines(worker, canvas, found, from, signal);
       setStatus("Translating…");
       const groups = new Map();
       for (const line of found) {
@@ -135,8 +161,13 @@ export default function PhotoTranslate({ trip }) {
         groups.get(language).push(line);
       }
       const translations = await Promise.all([...groups].map(async ([language, group]) => {
-        const result = await translationsFor(language, to, online, group.map((line) => line.text), signal);
-        return group.map((line, index) => [line, result[index]]);
+        const entries = [];
+        for (let first = 0; first < group.length; first += 25) {
+          const batch = group.slice(first, first + 25);
+          const result = await translationsFor(language, to, online, batch.map((line) => line.text.slice(0, 300)), signal);
+          entries.push(...batch.map((line, index) => [line, result[index]]));
+        }
+        return entries;
       }));
       signal.throwIfAborted();
       const byLine = new Map(translations.flat());
@@ -144,8 +175,10 @@ export default function PhotoTranslate({ trip }) {
       measure.font = '600 100px "DM Sans", sans-serif';
       setLines(found.map((line) => {
         const translated = byLine.get(line)?.trim() ?? "";
-        const unclear = !translated || latinOnlyLine(translated, to);
-        const display = unclear ? unreadableTranslations[to] ?? "Untranslated" : translated;
+        const chinese = to.startsWith("zh-");
+        const unclear = !translated || (chinese ? !/\p{Script=Han}/u.test(translated) : latinOnlyLine(translated, to));
+        const display = unclear ? unreadableTranslations[to] ?? "Untranslated"
+          : chinese ? cleanChineseTranslation(translated) : translated;
         const width = Math.max(1, measure.measureText(display).width);
         return { ...line, display, unclear, fit: 9200 / width };
       }));
