@@ -28,11 +28,12 @@ export function defaultOcrLanguage(trip) {
   return "en";
 }
 
-export async function createOcrWorker(language, signal) {
+export async function createOcrWorker(language, signal, { includeEnglish = true } = {}) {
   const { createWorker, PSM } = await import("tesseract.js");
   signal?.throwIfAborted();
   const model = ocrLanguages.find((entry) => entry.code === language)?.ocr ?? "eng";
-  const worker = await createWorker(model === "eng" ? "eng" : [model, "eng"], 1, {
+  const models = includeEnglish && model !== "eng" ? [model, "eng"] : model;
+  const worker = await createWorker(models, 1, {
     workerPath: new URL(workerUrl, location.href).href,
     corePath: new URL(coreUrl, location.href).href,
     workerBlobURL: false,

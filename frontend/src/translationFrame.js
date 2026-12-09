@@ -8,3 +8,17 @@ export function lineRegion(box, width, height) {
     width: 100 * (x1 - x0) / width, height: 100 * (y1 - y0) / height,
   };
 }
+
+const languageScripts = {
+  ja: /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u,
+  "zh-Hant": /\p{Script=Han}/u,
+  "zh-Hans": /\p{Script=Han}/u,
+  ko: /\p{Script=Hangul}/u,
+  th: /\p{Script=Thai}/u,
+  ar: /\p{Script=Arabic}/u,
+};
+
+export function latinOnlyLine(text, language) {
+  const script = languageScripts[language];
+  return Boolean(script && !script.test(text) && /\p{Script=Latin}/u.test(text));
+}

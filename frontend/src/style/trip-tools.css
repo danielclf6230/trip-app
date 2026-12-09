@@ -276,15 +276,21 @@ html.trip-is-loading,
 }
 
 .translate-results {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: 24px;
+  max-width: 780px;
   margin-top: 28px;
 }
 
+.translate-result-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
 .translate-results h3 {
-  margin: 0 0 12px;
+  margin: 0;
   color: var(--ink);
   font: 700 19px "Noto Serif JP", serif;
 }
@@ -302,37 +308,34 @@ html.trip-is-loading,
 
 .translate-region {
   position: absolute;
-  border: 2px solid #f7d276;
-  box-shadow: 0 0 0 1px var(--ink);
-  pointer-events: none;
-}
-
-.translation-transcript ol {
-  margin: 0;
-  padding-left: 24px;
-}
-
-.translation-transcript button {
-  width: 100%;
+  display: grid;
+  align-items: center;
+  justify-items: start;
+  container-type: size;
+  overflow: hidden;
   border: 0;
-  border-bottom: 1px solid var(--line);
-  background: transparent;
+  background: var(--paper);
+  box-shadow: 0 0 0 1px var(--paper);
   color: var(--ink);
-  padding: 11px 12px;
-  text-align: start;
-  overflow-wrap: anywhere;
+  padding: 0;
 }
 
-.translation-transcript button[aria-pressed="true"] {
-  background: #eee5d7;
-  box-shadow: inset 3px 0 var(--red);
+.translate-region span {
+  padding-inline: 3cqw;
+  white-space: nowrap;
+  font: 600 min(84cqh, var(--translation-fit)) / 1 "DM Sans", sans-serif;
 }
 
-.translation-transcript li span {
+.translate-region:focus-visible {
+  z-index: 1;
+  outline: 2px solid var(--red);
+}
+
+.translate-line-dialog strong {
   display: block;
-  margin-top: 4px;
-  color: #596966;
-  font-size: 13px;
+  margin: 14px 0 8px;
+  font-size: 20px;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 650px) {
@@ -345,9 +348,5 @@ html.trip-is-loading,
   }
   .trip-receipt-form {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .translate-results {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
   }
 }
