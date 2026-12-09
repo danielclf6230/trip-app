@@ -1,15 +1,11 @@
 {
-  "version": "1.0.12",
-  "notes": "Remember me, installed app version, roomier mobile login spacing, and an interactive picker.",
-  "pub_date": "2026-10-26T02:02:38.743Z",
+  "version": "1.0.13",
+  "notes": "Trip Tools app improvements",
+  "pub_date": "2026-12-09T22:26:16.111Z",
   "platforms": {
     "windows-x86_64": {
-      "s3Key": "releases/1.0.12/Trip-Tools-windows-x86_64-3bce128fe843a9e23299bd7df49d8e8084fdb33ac776bf3a0f54e808784b5dc6.exe",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUcXRiVEQ4c1EzbU9Gd1lOVFV1OGozYVdJeEI4QlFSeGJwS2UxclRxK3d0N1NPbXVqRjlCZmIwSUZtS1doc2U4VlIwYlhrYUt0dGt0SDBTTlBDS0xvYksxU1RBcU9ObWd3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkyOTgwMTUzCWZpbGU6VHJpcCBUb29sc18xLjAuMTJfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjEuMC4xMgoxMTRTemZmbmZPRmk0ZnZBQmdYRUt1WTJjelNoOWhWNW0yUFQ4RnhudVdIbWt1c01iMHUrd090TldTNUM1TUJJTVVWWkxXK004NnhUeHQyYXJCL3lEUT09Cg=="
-    },
-    "darwin-aarch64": {
-      "s3Key": "releases/1.0.12/Trip-Tools-0bba88a46e3519d3.app.tar.gz",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUN25sZ3luUTJMZFNocGpvbkJ4NFZYdmJzSEJCakxxSzVpejlrSDhFRmNxSEE2QkZURVlHMFVrTC9EOUprODNXVTU2cG92c3d2REQ1SGlheHhJUTlJcytZQWZWZWtyR1FnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkyOTc5ODE4CWZpbGU6VHJpcCBUb29scy5hcHAudGFyLmd6CXZlcnNpb246MS4wLjEyCmhUdXR4NzZkSThDWXNvNHJ3UkNaTEpjWTUxZnBtQk5KS3R2VVBYaHFuWkdUb0EvTzRINTBnaXB5SkkxcDN0anRwalFnUXVmN2g0OSszWmNRaFVkakNRPT0K"
+      "s3Key": "releases/1.0.13/Trip-Tools-windows-x86_64-7baf6b77c33b3585906d6d8ad26f9a6b7db0150490dd1b98e7ea6137c6cf5d11.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUcXRiVEQ4c1EzbUFLcEIvdFA4YjVFWGtHeWJBQjgzbFQwcS9vQyswQjdVVzNBVFNpZWVkNTFoVzQ2a09qM1RxODhxeUkvZHZuK004NjdjZUFrbitJME9JL3phYTJGT1FzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODU1MTcxCWZpbGU6VHJpcCBUb29sc18xLjAuMTNfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjEuMC4xMwpwRTE0UWg2eS9Yb0JnTk5kdzBrWTJ6Qm5ZRmdCK1YrTGJ0S1lvd2FEaWdXWm1Yd1ZGc1hGeFJkT3MvVzlsTTRlVkozSUhsVkhlbVBGMkNTcXpqSFdCUT09Cg=="
     }
   }
 }
