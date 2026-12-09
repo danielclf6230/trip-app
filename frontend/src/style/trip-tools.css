@@ -28,6 +28,28 @@ html.trip-is-loading,
   margin-bottom: 24px;
 }
 
+.schedule-import-filename {
+  overflow-wrap: anywhere;
+}
+
+.schedule-instructions-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.schedule-instructions-header h4 {
+  margin: 0;
+}
+
+.schedule-import-instructions textarea {
+  display: block;
+  field-sizing: content;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
 .schedule-download {
   position: relative;
 }
