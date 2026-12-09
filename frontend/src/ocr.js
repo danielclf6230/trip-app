@@ -18,6 +18,11 @@ export const ocrLanguages = [
   { code: "ar", ocr: "ara", label: "Arabic" },
 ];
 
+export const translationLanguages = ocrLanguages.map(({ code, label }) => ({
+  code,
+  label: code === "zh-Hant" ? "Chinese (繁體)" : label,
+}));
+
 export function defaultOcrLanguage(trip) {
   const destination = (trip.country + " " + trip.city).toLowerCase();
   if (/japan|tokyo|osaka|kyoto|日本|東京/.test(destination)) return "ja";

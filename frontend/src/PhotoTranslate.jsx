@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { scanTranslationPhoto, translateLines, translationStatus } from "./api";
-import { createOcrWorker, defaultOcrLanguage, fileCanvas, ocrLanguages, recognizeImage } from "./ocr";
+import { createOcrWorker, defaultOcrLanguage, fileCanvas, recognizeImage, translationLanguages } from "./ocr";
 import { cleanChineseTranslation, latinOnlyLine, lineRegion, normalizeOcrText, withoutPrice } from "./translationFrame";
 import VoiceTranslate from "./VoiceTranslate";
 
@@ -10,8 +10,6 @@ const unreadableTranslations = {
   ja: "翻訳できません",
   ko: "번역할 수 없음",
 };
-const photoLanguages = ocrLanguages.map((language) => language.code === "zh-Hant"
-  ? { ...language, label: "Chinese (繁體)" } : language);
 
 function detectedLines(data) {
   return (data.blocks ?? []).flatMap((block) =>
@@ -237,12 +235,12 @@ export default function PhotoTranslate({ trip, tripId }) {
       <div className="translate-controls">
         <label>Photo language
           <select value={from} disabled={busy} onChange={(event) => changeLanguage(setFrom, event.target.value)}>
-            {photoLanguages.map(({ code, label }) => <option value={code} key={code}>{label}</option>)}
+            {translationLanguages.map(({ code, label }) => <option value={code} key={code}>{label}</option>)}
           </select>
         </label>
         <label>Translate to
           <select value={to} disabled={busy} onChange={(event) => changeLanguage(setTo, event.target.value)}>
-            {photoLanguages.map(({ code, label }) => <option value={code} key={code}>{label}</option>)}
+            {translationLanguages.map(({ code, label }) => <option value={code} key={code}>{label}</option>)}
           </select>
         </label>
       </div>

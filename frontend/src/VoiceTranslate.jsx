@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { translateLines } from "./api";
-import { ocrLanguages } from "./ocr";
+import { translationLanguages } from "./ocr";
 
 const voiceLanguages = [
   { code: "yue", label: "Cantonese" },
-  ...ocrLanguages,
+  ...translationLanguages,
 ];
 const speechLocales = {
   yue: "zh-HK",
@@ -42,6 +42,7 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState("");
   const recognition = useRef(null);
+  const returningToCantonese = useRef(false);
   const sourceField = useRef(null);
   const pending = useRef(null);
   const speech = useRef(null);
@@ -190,6 +191,7 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
     <div className="translate-controls voice-languages">
       <label>Speak in
         <select value={from} disabled={listening} onChange={(event) => {
+          returningToCantonese.current = false;
           setFrom(event.target.value);
           setSource("");
           clearTranslation();
@@ -198,9 +200,10 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
         </select>
       </label>
       <button type="button" className="outline-btn voice-swap" aria-label="Swap languages" title="Swap languages"
-        disabled={listening || from === to} onClick={() => {
-          setFrom(to);
-          setTo(from);
+        disabled={listening || (from === to && !returningToCantonese.current)} onClick={() => {
+          setFrom(returningToCantonese.current ? "yue" : to);
+          setTo(from === "yue" ? "zh-Hant" : from);
+          returningToCantonese.current = from === "yue";
           setSource("");
           clearTranslation();
         }}>
@@ -209,10 +212,11 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
       </button>
       <label>Translate speech to
         <select value={to} disabled={listening} onChange={(event) => {
+          returningToCantonese.current = false;
           setTo(event.target.value);
           clearTranslation();
         }}>
-          {voiceLanguages.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
+          {translationLanguages.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
         </select>
       </label>
     </div>
