@@ -8,15 +8,3 @@ export function lineRegion(box, width, height) {
     width: 100 * (x1 - x0) / width, height: 100 * (y1 - y0) / height,
   };
 }
-
-export function cameraMoved(before, after) {
-  if (Math.abs(before.aspect - after.aspect) > 1) return true;
-  let total = 0;
-  let changed = 0;
-  for (let index = 0; index < before.levels.length; index += 1) {
-    const delta = Math.abs(before.levels[index] - after.levels[index]);
-    total += delta;
-    if (delta > 12) changed += 1;
-  }
-  return total / before.levels.length >= 5 || changed / before.levels.length >= 0.09;
-}

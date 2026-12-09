@@ -1,13 +1,13 @@
 import ScheduleImport from "./ScheduleImport";
 import ScheduleDownloads from "./ScheduleDownloads";
-import CameraTranslate from "./CameraTranslate";
+import PhotoTranslate from "./PhotoTranslate";
 import AppUpdater from "./AppUpdater";
 import { replaceImportedStops, restoreImportedStops } from "./scheduleCsv";
 import { reorderScheduleItems } from "./scheduleOrder";
 import { DndContext, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   addUserToGroup,
@@ -290,6 +290,12 @@ export default function TripToolsApp() {
   const [canManageUsers, setCanManageUsers] = useState(false);
   const [tab, setTab] = useState("schedule");
   const [loaded, setLoaded] = useState(false);
+  useLayoutEffect(() => {
+    if (loaded) return undefined;
+    const root = document.documentElement;
+    root.classList.add("trip-is-loading");
+    return () => root.classList.remove("trip-is-loading");
+  }, [loaded]);
   const [saveState, setSaveState] = useState("Loading…");
   const [now, setNow] = useState(new Date());
   const [shoppingText, setShoppingText] = useState("");
@@ -549,8 +555,8 @@ export default function TripToolsApp() {
 
   if (!loaded)
     return (
-      <div className="app-loading">
-        <span>TT</span>
+      <div className="app-loading" role="status">
+        <span aria-hidden="true">TT</span>
         <p>Preparing your journey…</p>
       </div>
     );
@@ -788,7 +794,7 @@ export default function TripToolsApp() {
           />
         )}
         {tab === "notes" && <Notes trip={trip} setTrip={setTrip} />}
-        {tab === "translate" && <CameraTranslate key={tripId} trip={trip} />}
+        {tab === "translate" && <PhotoTranslate key={tripId} trip={trip} />}
       </section>
       <footer>
         <span>BETTER TOGETHER</span> · A journey is better with company

@@ -1,3 +1,29 @@
+.content-panel,
+.day-card {
+  background: var(--paper);
+}
+
+html.trip-is-loading,
+.trip-is-loading body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.trip-is-loading .app-version {
+  display: none;
+}
+
+.app-loading {
+  position: fixed;
+  inset: 0;
+  min-height: 0;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  overflow: hidden;
+  touch-action: none;
+  background: var(--paper);
+}
+
 .schedule-transfer {
   margin-bottom: 24px;
 }
@@ -54,16 +80,13 @@
   padding-top: 26px;
 }
 
-.trip-receipts h2,
-.camera-translate h2 {
+.trip-receipts h2 {
   font: 700 29px "Noto Serif JP", serif;
   color: var(--ink);
   margin: 0 0 7px;
 }
 
-.trip-receipts header p,
-.camera-translate header p,
-.translate-privacy {
+.trip-receipts header p {
   margin: 0 0 16px;
   font-size: 13px;
   color: #596966;
@@ -120,8 +143,7 @@
   overflow-wrap: anywhere;
 }
 
-.trip-receipt-form label,
-.translate-controls label:not(.trip-file-button) {
+.trip-receipt-form label {
   display: grid;
   gap: 5px;
   color: var(--ink);
@@ -130,8 +152,7 @@
 }
 
 .trip-receipt-form input,
-.trip-receipt-form select,
-.translate-controls select {
+.trip-receipt-form select {
   min-width: 0;
   width: 100%;
   border: 1px solid #c9bead;
@@ -189,75 +210,101 @@
   margin-top: 16px;
 }
 
-.translate-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.translate-frame {
-  position: relative;
-  max-width: 880px;
-  overflow: hidden;
-  background: #122b2e;
+.translate-card {
+  padding: clamp(16px, 4vw, 28px);
   border: 1px solid var(--line);
+  border-left: 4px solid var(--red);
+  background: #fffdf8;
+  box-shadow: 6px 7px 0 #e5dccf;
 }
 
-.translate-frame canvas,
-.translate-frame video {
+.translate-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(10px, 3vw, 22px);
+}
+
+.translate-controls label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.translate-controls select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 600 16px "DM Sans", sans-serif;
+  text-overflow: ellipsis;
+}
+
+.translate-upload {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.translate-upload .trip-file-button {
+  align-items: center;
+  min-height: 44px;
+}
+
+.translate-filename,
+.translate-status {
+  color: #596966;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.translate-status {
+  margin: 12px 0 0;
+}
+
+.translate-status[role="alert"] {
+  color: #a73b2f;
+}
+
+.translate-results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 24px;
+  margin-top: 28px;
+}
+
+.translate-results h3 {
+  margin: 0 0 12px;
+  color: var(--ink);
+  font: 700 19px "Noto Serif JP", serif;
+}
+
+.translate-image {
+  position: relative;
+  outline: 1px solid var(--line);
+}
+
+.translate-image canvas {
+  display: block;
   width: 100%;
   height: auto;
-  display: block;
-}
-
-.translate-frame .translate-video-behind-frame {
-  position: absolute;
-  inset: 0;
-  visibility: hidden;
 }
 
 .translate-region {
   position: absolute;
-  padding: 0;
-  border: 1px solid #fff9;
-  background: transparent;
-}
-
-.translate-region[aria-pressed="true"],
-.translate-region:focus-visible {
   border: 2px solid #f7d276;
-  background: #f7d27626;
-  box-shadow: 0 0 0 1px #12383c;
-}
-
-.translate-label {
-  position: absolute;
-  z-index: 1;
-  max-width: 48%;
-  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--ink);
   pointer-events: none;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  background: #102e33;
-  box-shadow: 0 0 0 1px #fff8;
-  color: #fffdf6;
-  padding: 4px 7px;
-  font-size: clamp(14px, 2.5vw, 18px);
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-
-.translate-preview-actions {
-  margin-top: 12px;
-}
-
-.translation-transcript {
-  max-width: 880px;
-  margin-top: 22px;
 }
 
 .translation-transcript ol {
@@ -299,11 +346,8 @@
   .trip-receipt-form {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .translate-controls {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .translate-controls .trip-tool-actions {
-    grid-column: 1 / -1;
+  .translate-results {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
   }
 }

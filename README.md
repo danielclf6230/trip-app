@@ -41,5 +41,5 @@ Database separation and shopping photos:
 ## Schedule downloads, receipts, and translation
 
 - **Schedule → Download** saves a CSV backup or a formatted PDF report. Use **Import CSV → Restore backup** to recover saved dates, stops, notes, and checkmarks. The CSV covers the itinerary, including days outside the currently selected range. The PDF covers the selected itinerary, notes, shopping, and receipt totals.
-- **Translate** uses the device camera or a photo to read text. Set `AZURE_TRANSLATOR_KEY` and, for a regional resource, `AZURE_TRANSLATOR_REGION` on the Render backend to enable Cantonese and the other online language pairs. Keep the key in Render's Environment settings. Only recognized text is sent for translation. Compatible browsers can use their built-in translator when the backend has no key and the browser supports the selected language pair.
-- Camera capture requires camera permission. The web app needs HTTPS outside localhost. Installed apps need a new build to receive the camera settings and frontend changes.
+- **Translate** reads text from a selected photo. Set `AZURE_TRANSLATOR_KEY` and, for a regional resource, `AZURE_TRANSLATOR_REGION` on the Render backend to enable Cantonese and the other online language pairs. Keep the key in Render's Environment settings. Only recognized text is sent for translation. Compatible browsers can use their built-in translator when the backend has no key and the browser supports the selected language pair.
+- Installed apps need a new build to receive the frontend changes.
