@@ -2,38 +2,80 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import express from "express";
 import { translationRouter } from "./translation.js";
+import { withoutPrice } from "../frontend/src/translationFrame.js";
 
-test("translation validates inputs and relays only requested text with the server key", async (t) => {
-  const previous = process.env.AZURE_TRANSLATOR_KEY;
+function visionWord(text, x, y, boundary) {
+  return {
+    symbols: [...text].map((character, index, characters) => {
+      const left = x + index * 10;
+      return {
+        text: character,
+        boundingBox: { vertices: [{ x: left, y }, { x: left + 10, y }, { x: left + 10, y: y + 10 }, { x: left, y: y + 10 }] },
+        ...(index === characters.length - 1 && { property: { detectedBreak: { type: boundary } } }),
+      };
+    }),
+  };
+}
+
+test("Google photo translation preserves OCR positions and sends only the dish name for translation", async (t) => {
+  const previous = process.env.GOOGLE_CLOUD_API_KEY;
   t.after(() => {
-    if (previous === undefined) delete process.env.AZURE_TRANSLATOR_KEY;
-    else process.env.AZURE_TRANSLATOR_KEY = previous;
+    if (previous === undefined) delete process.env.GOOGLE_CLOUD_API_KEY;
+    else process.env.GOOGLE_CLOUD_API_KEY = previous;
   });
-  delete process.env.AZURE_TRANSLATOR_KEY;
-  let relayed;
+  delete process.env.GOOGLE_CLOUD_API_KEY;
+  const calls = [];
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => { req.user = { id: 7 }; next(); });
   app.use("/translate", translationRouter({
-    fetchTranslation: async (url, options) => {
-      relayed = { url, options };
-      return Response.json([{ translations: [{ text: "叉燒飯" }] }]);
+    fetchGoogle: async (url, options) => {
+      calls.push({ url, body: JSON.parse(options.body), headers: options.headers });
+      if (url.startsWith("https://vision.googleapis.com/")) {
+        const words = [
+          visionWord("焼き鳥", 10, 20, "SPACE"),
+          visionWord("¥800", 100, 20, "LINE_BREAK"),
+          visionWord("ラーメン", 10, 45, "LINE_BREAK"),
+          visionWord("¥900", 100, 45, "LINE_BREAK"),
+        ];
+        return Response.json({ responses: [{ fullTextAnnotation: { pages: [{ blocks: [{ paragraphs: [{ words }] }] }] } }] });
+      }
+      return Response.json({ data: { translations: [{ translatedText: "烤雞串" }] } });
     },
   }));
   const server = app.listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
   t.after(() => server.close());
   const endpoint = "http://127.0.0.1:" + server.address().port + "/translate";
-  const request = (body) => fetch(endpoint, {
+  const request = (path, body) => fetch(endpoint + path, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   });
-  assert.deepEqual(await (await fetch(endpoint)).json(), { configured: false });
-  const body = { from: "ja", to: "yue", lines: ["チャーシューご飯"] };
-  assert.equal((await request(body)).status, 503);
-  process.env.AZURE_TRANSLATOR_KEY = "test-only";
-  assert.equal((await request({ ...body, to: "invalid" })).status, 400);
-  assert.deepEqual(await (await request(body)).json(), { lines: ["叉燒飯"] });
-  assert.equal(relayed.url.searchParams.get("to"), "yue");
-  assert.deepEqual(JSON.parse(relayed.options.body), [{ Text: body.lines[0] }]);
-  assert.equal(relayed.options.headers["Ocp-Apim-Subscription-Key"], "test-only");
+  const photo = { language: "ja", image: "/9j/AA==" };
+  const translation = { from: "ja", to: "zh-Hant", lines: ["焼き鳥"] };
+  assert.deepEqual(await (await fetch(endpoint)).json(), { configured: false, cloudOcr: false });
+  assert.equal((await request("/photo", photo)).status, 503);
+  assert.equal((await request("", translation)).status, 503);
+  process.env.GOOGLE_CLOUD_API_KEY = "test-only";
+  assert.deepEqual(await (await fetch(endpoint)).json(), { configured: true, cloudOcr: true });
+  assert.equal((await request("/photo", { ...photo, image: "invalid" })).status, 400);
+  assert.equal((await request("", { ...translation, to: "invalid" })).status, 400);
+  assert.equal(calls.length, 0);
+
+  const { lines } = await (await request("/photo", photo)).json();
+  assert.deepEqual(lines.map(({ text }) => text), ["焼き鳥 ¥800", "ラーメン"]);
+  const dish = withoutPrice(lines[0], "ja");
+  assert.equal(dish.text, "焼き鳥");
+  assert.deepEqual(dish.box, { x0: 10, y0: 20, x1: 40, y1: 30 });
+  assert.deepEqual(await (await request("", { ...translation, lines: [dish.text] })).json(), { lines: ["烤雞串"] });
+  assert.deepEqual(calls.map(({ url, body }) => ({ url, body })), [
+    {
+      url: "https://vision.googleapis.com/v1/images:annotate",
+      body: { requests: [{ image: { content: photo.image }, features: [{ type: "DOCUMENT_TEXT_DETECTION" }], imageContext: { languageHints: ["ja"] } }] },
+    },
+    {
+      url: "https://translation.googleapis.com/language/translate/v2",
+      body: { q: ["焼き鳥"], target: "zh-TW", source: "ja", format: "text" },
+    },
+  ]);
+  assert.ok(calls.every(({ headers }) => headers["X-Goog-Api-Key"] === "test-only"));
 });

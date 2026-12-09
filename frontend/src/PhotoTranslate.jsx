@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { translateLines, translationStatus } from "./api";
+import { scanTranslationPhoto, translateLines, translationStatus } from "./api";
 import { createOcrWorker, defaultOcrLanguage, fileCanvas, ocrLanguages, recognizeImage } from "./ocr";
 import { cleanChineseTranslation, latinOnlyLine, lineRegion, normalizeOcrText, withoutPrice } from "./translationFrame";
 
@@ -37,6 +37,14 @@ async function readPhotoLines(worker, image, language, signal) {
     if (line.confidence >= 55 && !first.some((existing) => sameTextRegion(existing.box, line.box))) first.push(line);
   }
   return first;
+}
+
+function photoForGoogle(canvas) {
+  for (const quality of [0.9, 0.75, 0.55]) {
+    const encoded = canvas.toDataURL("image/jpeg", quality).split(",")[1];
+    if (encoded.length <= 2000000) return encoded;
+  }
+  throw new Error("This photo is too large to scan. Crop it and try again.");
 }
 
 async function rereadUnclearLines(worker, image, lines, language, signal) {
@@ -89,7 +97,7 @@ async function translationsFor(from, to, online, lines, signal) {
 export default function PhotoTranslate({ trip }) {
   const [from, setFrom] = useState(() => defaultOcrLanguage(trip));
   const [to, setTo] = useState(() => defaultOcrLanguage(trip) === "zh-Hant" ? "en" : "zh-Hant");
-  const [online, setOnline] = useState(null);
+  const [service, setService] = useState(null);
   const [file, setFile] = useState(null);
   const [image, setImage] = useState(null);
   const [lines, setLines] = useState([]);
@@ -104,10 +112,10 @@ export default function PhotoTranslate({ trip }) {
 
   useEffect(() => {
     let alive = true;
-    translationStatus().then(({ configured }) => {
-      if (alive) setOnline(configured);
+    translationStatus().then((availability) => {
+      if (alive) setService(availability);
     }).catch(() => {
-      if (alive) setOnline(false);
+      if (alive) setService({ configured: false, cloudOcr: false });
     });
     return () => {
       alive = false;
@@ -142,8 +150,14 @@ export default function PhotoTranslate({ trip }) {
       });
       signal.throwIfAborted();
       setImage(canvas);
-      worker = await createOcrWorker(from, signal, { includeEnglish: false });
-      const found = (await readPhotoLines(worker, canvas, from, signal))
+      let recognized;
+      if (service.cloudOcr) {
+        ({ lines: recognized } = await scanTranslationPhoto(from, photoForGoogle(canvas), signal));
+      } else {
+        worker = await createOcrWorker(from, signal, { includeEnglish: false });
+        recognized = await readPhotoLines(worker, canvas, from, signal);
+      }
+      const found = recognized
         .map((line) => withoutPrice(line, from))
         .filter((line) => line.box && /\p{L}/u.test(line.text))
         .sort((a, b) => a.box.y0 - b.box.y0 || a.box.x0 - b.box.x0)
@@ -152,7 +166,7 @@ export default function PhotoTranslate({ trip }) {
         setStatus("No text found. Try a closer, sharper photo.");
         return;
       }
-      await rereadUnclearLines(worker, canvas, found, from, signal);
+      if (worker) await rereadUnclearLines(worker, canvas, found, from, signal);
       setStatus("Translating…");
       const groups = new Map();
       for (const line of found) {
@@ -164,7 +178,7 @@ export default function PhotoTranslate({ trip }) {
         const entries = [];
         for (let first = 0; first < group.length; first += 25) {
           const batch = group.slice(first, first + 25);
-          const result = await translationsFor(language, to, online, batch.map((line) => line.text.slice(0, 300)), signal);
+          const result = await translationsFor(language, to, service.configured, batch.map((line) => line.text.slice(0, 300)), signal);
           entries.push(...batch.map((line, index) => [line, result[index]]));
         }
         return entries;
@@ -231,13 +245,14 @@ export default function PhotoTranslate({ trip }) {
       </div>
       <div className="translate-upload">
         <label className="primary-btn trip-file-button">{file ? "Choose another photo" : "Choose photo"}
-          <input type="file" accept="image/*" disabled={busy || online === null} onChange={choosePhoto} />
+          <input type="file" accept="image/*" disabled={busy || service === null} onChange={choosePhoto} />
         </label>
         {file && <span className="translate-filename">{file.name}</span>}
         {file && !busy && !lines.length && <button type="button" className="outline-btn" onClick={() => void scan(file)}>
           Translate photo
         </button>}
       </div>
+      {service?.cloudOcr && <p className="translate-status">Photos are sent to Google to read and translate the text.</p>}
       {(status || error) && <p className="translate-status" role={error ? "alert" : "status"}>{error || status}</p>}
     </div>
     {image && <div className="translate-results">

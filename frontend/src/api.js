@@ -186,12 +186,18 @@ export function deleteReceipt(tripId, id) {
 }
 
 export function translationStatus() {
-  return request("/api/trip/translation");
+  return request("/api/trip/translation", { timeoutMs: 30000 });
+}
+
+export function scanTranslationPhoto(language, image, signal) {
+  return request("/api/trip/translation/photo", {
+    method: "POST", body: { language, image }, timeoutMs: 25000, signal,
+  });
 }
 
 export function translateLines(from, to, lines, signal) {
   return request("/api/trip/translation", {
-    method: "POST", body: { from, to, lines }, signal,
+    method: "POST", body: { from, to, lines }, timeoutMs: 25000, signal,
   });
 }
 

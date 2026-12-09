@@ -45,13 +45,15 @@ export function withoutPrice(line, language) {
   ).filter((glyph) => glyph.text.trim());
   const priceLength = [...price[0].replace(/\s/g, "")].length;
   let remaining = priceLength;
-  let priceLeft;
-  for (let index = glyphs.length - 1; index >= 0 && remaining > 0; index -= 1) {
-    const glyph = glyphs[index];
+  let priceIndex = glyphs.length;
+  while (priceIndex > 0 && remaining > 0) {
+    const glyph = glyphs[--priceIndex];
     remaining -= [...glyph.text.normalize("NFKC").replace(/\s/g, "")].length;
-    priceLeft = glyph.bbox.x0;
   }
-  const box = priceLeft > line.box.x0 && remaining <= 0 ? { ...line.box, x1: Math.min(line.box.x1, priceLeft) } : null;
+  const priceLeft = glyphs[priceIndex]?.bbox.x0;
+  const textRight = glyphs[priceIndex - 1]?.bbox.x1 ?? priceLeft;
+  const x1 = Math.min(line.box.x1, priceLeft, textRight);
+  const box = x1 > line.box.x0 && remaining <= 0 ? { ...line.box, x1 } : null;
   return { ...line, text, box };
 }
 
