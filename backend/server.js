@@ -123,7 +123,7 @@ const TripSchema = z.object({
     .array(
       z.object({
         id,
-        photoId: z.string().uuid().nullable().optional().default(null),
+        photoId: z.guid().nullable().optional().default(null),
         text: z.string().max(240),
         checked: z.boolean(),
         price: z.number().min(0).max(1000000000).optional().default(0),
@@ -160,7 +160,7 @@ const TripSchema = z.object({
     )
     .max(30),
   wheelResults: z
-    .record(z.number().int().min(0).max(1000000))
+    .record(z.string(), z.number().int().min(0).max(1000000))
     .optional()
     .default({}),
   notes: z.string().max(20000),
