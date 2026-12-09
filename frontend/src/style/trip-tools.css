@@ -205,42 +205,87 @@
   border: 1px solid var(--line);
 }
 
-.translate-frame img,
-.translate-frame video:not([hidden]) {
+.translate-frame canvas,
+.translate-frame video {
   width: 100%;
   height: auto;
   display: block;
 }
 
+.translate-frame .translate-video-behind-frame {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+
+.translate-region {
+  position: absolute;
+  padding: 0;
+  border: 1px solid #fff9;
+  background: transparent;
+}
+
+.translate-region[aria-pressed="true"],
+.translate-region:focus-visible {
+  border: 2px solid #f7d276;
+  background: #f7d27626;
+  box-shadow: 0 0 0 1px #12383c;
+}
+
 .translate-label {
   position: absolute;
-  border-radius: 3px;
+  z-index: 1;
+  max-width: 48%;
+  border-radius: 4px;
   pointer-events: none;
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
-  background: #103135ef;
+  background: #102e33;
   box-shadow: 0 0 0 1px #fff8;
   color: #fffdf6;
-  padding: 2px 5px;
-  font-size: clamp(10px, 2vw, 17px);
-  line-height: 1.2;
+  padding: 4px 7px;
+  font-size: clamp(14px, 2.5vw, 18px);
+  line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
-.translation-transcript {
-  margin-top: 16px;
+.translate-preview-actions {
+  margin-top: 12px;
 }
 
-.translation-transcript li {
-  padding: 7px 0;
+.translation-transcript {
+  max-width: 880px;
+  margin-top: 22px;
+}
+
+.translation-transcript ol {
+  margin: 0;
+  padding-left: 24px;
+}
+
+.translation-transcript button {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  padding: 11px 12px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.translation-transcript button[aria-pressed="true"] {
+  background: #eee5d7;
+  box-shadow: inset 3px 0 var(--red);
 }
 
 .translation-transcript li span {
   display: block;
   margin-top: 4px;
   color: #596966;
+  font-size: 13px;
 }
 
 @media (max-width: 650px) {
@@ -253,5 +298,12 @@
   }
   .trip-receipt-form {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .translate-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .translate-controls .trip-tool-actions {
+    grid-column: 1 / -1;
   }
 }
