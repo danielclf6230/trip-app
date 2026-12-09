@@ -284,6 +284,7 @@ export default function TripToolsApp() {
 
   const [trip, setTrip] = useState(emptyTrip);
   const [tripId, setTripId] = useState(null);
+  const [tripRole, setTripRole] = useState(null);
   const [tripList, setTripList] = useState([]);
   const [view, setView] = useState("trip");
   const [canCreateTrips, setCanCreateTrips] = useState(false);
@@ -345,6 +346,7 @@ export default function TripToolsApp() {
           syncedTrip.current = prepared;
           latestTrip.current = prepared;
           setTripId(selected.id);
+          setTripRole(selected.membershipRole);
           setTrip(prepared);
           setCanInvite(selected.canInvite);
           setView("trip");
@@ -465,6 +467,10 @@ export default function TripToolsApp() {
     syncedTrip.current = prepared;
     latestTrip.current = prepared;
     setTripId(selected.id);
+    setTripRole(selected.membershipRole);
+    if (selected.membershipRole !== "owner") {
+      setTab((current) => current === "translate" ? "schedule" : current);
+    }
     setTrip(prepared);
     setCanInvite(selected.canInvite);
     setInvite("");
@@ -717,7 +723,7 @@ export default function TripToolsApp() {
       </section>
 
       <nav className="main-tabs" aria-label="Trip tools">
-        {tripTabs.map(([id, label, icon]) => (
+        {tripTabs.filter(([id]) => id !== "translate" || tripRole === "owner").map(([id, label, icon]) => (
           <button
             key={id}
             type="button"
@@ -793,7 +799,7 @@ export default function TripToolsApp() {
           />
         )}
         {tab === "notes" && <Notes trip={trip} setTrip={setTrip} />}
-        {tab === "translate" && <PhotoTranslate key={tripId} trip={trip} />}
+        {tab === "translate" && tripRole === "owner" && <PhotoTranslate key={tripId} trip={trip} tripId={tripId} />}
       </section>
       <footer>
         <span>BETTER TOGETHER</span> · A journey is better with company

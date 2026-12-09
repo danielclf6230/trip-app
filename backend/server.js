@@ -811,7 +811,18 @@ app.use("/api/trip", requireAuth);
 app.use("/api/trips", requireAuth);
 app.use("/api/trip/photos", photoRouter(pool, getTripAccess));
 app.use("/api/trip/receipts", receiptRouter(pool, getTripAccess));
-app.use("/api/trip/translation", translationRouter());
+app.use("/api/trip/translation", translationRouter({ getTripRole: getTranslationTripRole }));
+
+async function getTranslationTripRole(userId, tripId) {
+  const [rows] = await pool.execute(
+    `SELECT m.role FROM trip_tools_members m
+     WHERE m.user_id = ? AND m.trip_id = COALESCE(?, (
+       SELECT active.trip_id FROM trip_tools_active_trips active WHERE active.user_id = m.user_id
+     ))`,
+    [userId, tripId],
+  );
+  return rows[0]?.role;
+}
 
 async function getTripAccess(userId, tripId) {
   const [rows] = await pool.execute(

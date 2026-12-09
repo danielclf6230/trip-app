@@ -185,18 +185,18 @@ export function deleteReceipt(tripId, id) {
   });
 }
 
-export function translationStatus() {
-  return request("/api/trip/translation", { timeoutMs: 30000 });
+export function translationStatus(tripId) {
+  return request(`/api/trip/translation?tripId=${tripId}`, { timeoutMs: 30000 });
 }
 
-export function scanTranslationPhoto(language, image, signal) {
-  return request("/api/trip/translation/photo", {
+export function scanTranslationPhoto(tripId, language, image, signal) {
+  return request(`/api/trip/translation/photo?tripId=${tripId}`, {
     method: "POST", body: { language, image }, timeoutMs: 25000, signal,
   });
 }
 
-export function translateLines(from, to, lines, signal) {
-  return request("/api/trip/translation", {
+export function translateLines(tripId, from, to, lines, signal) {
+  return request(`/api/trip/translation?tripId=${tripId}`, {
     method: "POST", body: { from, to, lines }, timeoutMs: 25000, signal,
   });
 }

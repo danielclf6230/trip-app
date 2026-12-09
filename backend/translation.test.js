@@ -25,10 +25,15 @@ test("Google photo translation preserves OCR positions and sends only the dish n
   });
   delete process.env.GOOGLE_CLOUD_API_KEY;
   const calls = [];
+  let activeTrip = 13;
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => { req.user = { id: 7 }; next(); });
   app.use("/translate", translationRouter({
+    getTripRole: async (userId, tripId) => {
+      assert.equal(userId, 7);
+      return new Map([[12, "owner"], [13, "member"]]).get(tripId ?? activeTrip);
+    },
     fetchGoogle: async (url, options) => {
       calls.push({ url, body: JSON.parse(options.body), headers: options.headers });
       if (url.startsWith("https://vision.googleapis.com/")) {
@@ -47,16 +52,25 @@ test("Google photo translation preserves OCR positions and sends only the dish n
   await new Promise((resolve) => server.once("listening", resolve));
   t.after(() => server.close());
   const endpoint = "http://127.0.0.1:" + server.address().port + "/translate";
-  const request = (path, body) => fetch(endpoint + path, {
+  const ownerStatus = endpoint + "?tripId=12";
+  const request = (path, body, tripId = 12) => fetch(endpoint + path + "?tripId=" + tripId, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   });
   const photo = { language: "ja", image: "/9j/AA==" };
   const translation = { from: "ja", to: "zh-Hant", lines: ["焼き鳥"] };
-  assert.deepEqual(await (await fetch(endpoint)).json(), { configured: false, cloudOcr: false });
+  assert.deepEqual(await (await fetch(ownerStatus)).json(), { configured: false, cloudOcr: false });
   assert.equal((await request("/photo", photo)).status, 503);
   assert.equal((await request("", translation)).status, 503);
   process.env.GOOGLE_CLOUD_API_KEY = "test-only";
-  assert.deepEqual(await (await fetch(endpoint)).json(), { configured: true, cloudOcr: true });
+  assert.deepEqual(await (await fetch(ownerStatus)).json(), { configured: true, cloudOcr: true });
+  assert.equal((await fetch(endpoint)).status, 403);
+  activeTrip = 12;
+  assert.equal((await fetch(endpoint)).status, 200);
+  assert.equal((await fetch(endpoint + "?tripId=13")).status, 403);
+  assert.equal((await request("/photo", photo, 13)).status, 403);
+  assert.equal((await request("", translation, 13)).status, 403);
+  assert.equal((await request("/photo", photo, 99)).status, 403);
+  assert.equal((await request("/photo", photo, "invalid")).status, 400);
   assert.equal((await request("/photo", { ...photo, image: "invalid" })).status, 400);
   assert.equal((await request("", { ...translation, to: "invalid" })).status, 400);
   assert.equal(calls.length, 0);

@@ -78,9 +78,9 @@ async function rereadUnclearLines(worker, image, lines, language, signal) {
   }
 }
 
-async function translationsFor(from, to, online, lines, signal) {
+async function translationsFor(tripId, from, to, online, lines, signal) {
   if (from === to) return lines;
-  if (online) return (await translateLines(from, to, lines, signal)).lines;
+  if (online) return (await translateLines(tripId, from, to, lines, signal)).lines;
   const pair = { sourceLanguage: from, targetLanguage: to };
   const browserTranslator = globalThis.Translator;
   if (browserTranslator && await browserTranslator.availability(pair) !== "unavailable") {
@@ -94,7 +94,7 @@ async function translationsFor(from, to, online, lines, signal) {
   throw new Error("Online translation is unavailable. Try again shortly.");
 }
 
-export default function PhotoTranslate({ trip }) {
+export default function PhotoTranslate({ trip, tripId }) {
   const [from, setFrom] = useState(() => defaultOcrLanguage(trip));
   const [to, setTo] = useState(() => defaultOcrLanguage(trip) === "zh-Hant" ? "en" : "zh-Hant");
   const [service, setService] = useState(null);
@@ -112,16 +112,18 @@ export default function PhotoTranslate({ trip }) {
 
   useEffect(() => {
     let alive = true;
-    translationStatus().then((availability) => {
+    translationStatus(tripId).then((availability) => {
       if (alive) setService(availability);
-    }).catch(() => {
-      if (alive) setService({ configured: false, cloudOcr: false });
+    }).catch((failure) => {
+      if (!alive) return;
+      if (failure.status === 403) setError(failure.message);
+      else setService({ configured: false, cloudOcr: false });
     });
     return () => {
       alive = false;
       attempt.current?.abort();
     };
-  }, []);
+  }, [tripId]);
 
   useLayoutEffect(() => {
     if (image) preview.current?.getContext("2d").drawImage(image, 0, 0);
@@ -152,7 +154,7 @@ export default function PhotoTranslate({ trip }) {
       setImage(canvas);
       let recognized;
       if (service.cloudOcr) {
-        ({ lines: recognized } = await scanTranslationPhoto(from, photoForGoogle(canvas), signal));
+        ({ lines: recognized } = await scanTranslationPhoto(tripId, from, photoForGoogle(canvas), signal));
       } else {
         worker = await createOcrWorker(from, signal, { includeEnglish: false });
         recognized = await readPhotoLines(worker, canvas, from, signal);
@@ -178,7 +180,7 @@ export default function PhotoTranslate({ trip }) {
         const entries = [];
         for (let first = 0; first < group.length; first += 25) {
           const batch = group.slice(first, first + 25);
-          const result = await translationsFor(language, to, service.configured, batch.map((line) => line.text.slice(0, 300)), signal);
+          const result = await translationsFor(tripId, language, to, service.configured, batch.map((line) => line.text.slice(0, 300)), signal);
           entries.push(...batch.map((line, index) => [line, result[index]]));
         }
         return entries;

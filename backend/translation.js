@@ -90,8 +90,22 @@ function scanLimit(limit) {
   });
 }
 
-export function translationRouter({ fetchGoogle = fetch } = {}) {
+export function translationRouter({ getTripRole, fetchGoogle = fetch }) {
   const router = express.Router();
+  router.use(async (req, res, next) => {
+    const requestedTrip = req.query.tripId;
+    // Older app builds omit the trip ID. Use their server-selected trip.
+    const tripId = requestedTrip === undefined ? null : Number(requestedTrip);
+    if (requestedTrip !== undefined && (typeof requestedTrip !== "string" ||
+        !Number.isSafeInteger(tripId) || tripId < 1)) {
+      return res.status(400).json({ error: "Choose a valid trip." });
+    }
+    res.set("Cache-Control", "no-store");
+    if (await getTripRole(req.user.id, tripId) !== "owner") {
+      return res.status(403).json({ error: "Only the trip owner can use photo translation." });
+    }
+    next();
+  });
   router.get("/", (_req, res) => {
     const configured = Boolean(process.env.GOOGLE_CLOUD_API_KEY);
     res.json({ configured, cloudOcr: configured });
