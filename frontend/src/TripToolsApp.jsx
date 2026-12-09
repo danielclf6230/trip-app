@@ -1,6 +1,5 @@
 import ScheduleImport from "./ScheduleImport";
 import ScheduleDownloads from "./ScheduleDownloads";
-import Receipts from "./Receipts";
 import CameraTranslate from "./CameraTranslate";
 import AppUpdater from "./AppUpdater";
 import { replaceImportedStops, restoreImportedStops } from "./scheduleCsv";
@@ -788,10 +787,7 @@ export default function TripToolsApp() {
             dismissWinner={() => setWinner("")}
           />
         )}
-        {tab === "notes" && <>
-          <Notes trip={trip} setTrip={setTrip} />
-          <Receipts key={tripId} trip={trip} tripId={tripId} account={account} />
-        </>}
+        {tab === "notes" && <Notes trip={trip} setTrip={setTrip} />}
         {tab === "translate" && <CameraTranslate key={tripId} trip={trip} />}
       </section>
       <footer>
