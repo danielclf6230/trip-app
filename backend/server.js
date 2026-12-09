@@ -5,6 +5,8 @@ dotenv.config();
 import express from "express";
 import cors from "cors";
 import { photoRouter } from "./photos.js";
+import { receiptRouter, storedReceipts } from "./receipts.js";
+import { translationRouter } from "./translation.js";
 import { z } from "zod";
 import bcrypt from "bcrypt";
 import crypto from "crypto";
@@ -808,6 +810,8 @@ app.delete("/api/manage/groups/:tripId/users/:userId", async (req, res) => {
 app.use("/api/trip", requireAuth);
 app.use("/api/trips", requireAuth);
 app.use("/api/trip/photos", photoRouter(pool, getTripAccess));
+app.use("/api/trip/receipts", receiptRouter(pool, getTripAccess));
+app.use("/api/trip/translation", translationRouter());
 
 async function getTripAccess(userId, tripId) {
   const [rows] = await pool.execute(
@@ -1136,7 +1140,7 @@ async function saveTripData(req, res, proposed, base) {
 
     await connection.execute(
       "UPDATE trip_tools_trips SET trip_data = ? WHERE id = ?",
-      [JSON.stringify(validated.data), memberships[0].trip_id],
+      [JSON.stringify({ ...validated.data, receipts: storedReceipts(stored) }), memberships[0].trip_id],
     );
     await connection.commit();
     res.json({

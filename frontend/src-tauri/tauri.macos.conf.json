@@ -5,7 +5,11 @@
       "app",
       "dmg"
     ],
-    "createUpdaterArtifacts": true
+    "createUpdaterArtifacts": true,
+    "macOS": {
+      "entitlements": "Camera.entitlements",
+      "infoPlist": "CameraInfo.plist"
+    }
   },
   "plugins": {
     "updater": {

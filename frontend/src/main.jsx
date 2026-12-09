@@ -10,6 +10,7 @@ import "./style/modal-consistency.css";
 import "./style/manager-alignment.css";
 import "./style/trip-library.css";
 import "./style/exchange.css";
+import "./style/trip-tools.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

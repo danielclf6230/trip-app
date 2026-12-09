@@ -1,0 +1,257 @@
+.schedule-transfer {
+  margin-bottom: 24px;
+}
+
+.schedule-download {
+  position: relative;
+}
+
+.schedule-download summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.schedule-download summary::after {
+  content: "▾";
+}
+
+.schedule-download summary::-webkit-details-marker {
+  display: none;
+}
+
+.schedule-download > div {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 180px;
+  z-index: 4;
+  background: #fffdf8;
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 25px #172f321a;
+}
+
+.schedule-download button {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  padding: 12px;
+  text-align: left;
+}
+
+.schedule-download button:hover,
+.schedule-download button:focus-visible {
+  background: #f0e9df;
+}
+
+.trip-receipts {
+  margin-top: 40px;
+  border-top: 1px solid var(--line);
+  padding-top: 26px;
+}
+
+.trip-receipts h2,
+.camera-translate h2 {
+  font: 700 29px "Noto Serif JP", serif;
+  color: var(--ink);
+  margin: 0 0 7px;
+}
+
+.trip-receipts header p,
+.camera-translate header p,
+.translate-privacy {
+  margin: 0 0 16px;
+  font-size: 13px;
+  color: #596966;
+}
+
+.trip-tool-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.trip-file-button {
+  display: inline-flex;
+  position: relative;
+  cursor: pointer;
+}
+
+.trip-file-button:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.trip-file-button input {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.trip-file-button:has(input:disabled) {
+  opacity: 0.5;
+}
+
+.trip-receipt-form {
+  margin-top: 18px;
+  padding: 16px;
+  background: #fffdf9;
+  border: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1.3fr);
+  gap: 12px;
+  max-width: 920px;
+}
+
+.trip-receipt-form > .trip-tool-actions {
+  grid-column: 1 / -1;
+}
+
+.receipt-ocr-row > span {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.trip-receipt-form label,
+.translate-controls label:not(.trip-file-button) {
+  display: grid;
+  gap: 5px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.trip-receipt-form input,
+.trip-receipt-form select,
+.translate-controls select {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid #c9bead;
+  background: #fffefa;
+  color: var(--ink);
+  padding: 8px;
+  font: inherit;
+  font-size: 16px;
+}
+
+.receipt-list {
+  max-width: 920px;
+  list-style: none;
+  margin: 15px 0 22px;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.receipt-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.receipt-name {
+  display: grid;
+  min-width: 0;
+  justify-items: start;
+  gap: 4px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  padding: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.receipt-name span {
+  font-size: 12px;
+  color: #596966;
+}
+
+.receipt-viewer img,
+.trip-receipt-camera video {
+  display: block;
+  max-width: 100%;
+  max-height: 50vh;
+  margin: 0 0 12px;
+}
+
+.trip-receipt-camera {
+  margin-top: 16px;
+}
+
+.translate-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.translate-frame {
+  position: relative;
+  max-width: 880px;
+  overflow: hidden;
+  background: #122b2e;
+  border: 1px solid var(--line);
+}
+
+.translate-frame img,
+.translate-frame video:not([hidden]) {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.translate-label {
+  position: absolute;
+  border-radius: 3px;
+  pointer-events: none;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  background: #103135ef;
+  box-shadow: 0 0 0 1px #fff8;
+  color: #fffdf6;
+  padding: 2px 5px;
+  font-size: clamp(10px, 2vw, 17px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.translation-transcript {
+  margin-top: 16px;
+}
+
+.translation-transcript li {
+  padding: 7px 0;
+}
+
+.translation-transcript li span {
+  display: block;
+  margin-top: 4px;
+  color: #596966;
+}
+
+@media (max-width: 650px) {
+  .schedule-transfer {
+    justify-content: flex-start;
+  }
+  .schedule-download > div {
+    left: 0;
+    right: auto;
+  }
+  .trip-receipt-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

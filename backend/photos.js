@@ -10,6 +10,12 @@ export function signPhotoUrl(s3, bucket, key) {
   return getSignedUrl(s3, new GetObjectCommand({ Bucket: bucket, Key: key }), { expiresIn: 3600 });
 }
 
+export function tripStorage() {
+  const { AWS_REGION, S3_BUCKET } = process.env;
+  if (!AWS_REGION || !S3_BUCKET) return null;
+  return { s3: new S3Client({ region: AWS_REGION }), bucket: S3_BUCKET };
+}
+
 const types = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 },
   fileFilter(_req, file, cb) { cb(types[file.mimetype] ? null : new Error('Choose a JPEG, PNG, WebP, or GIF image.'), Boolean(types[file.mimetype])); }

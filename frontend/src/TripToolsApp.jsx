@@ -1,4 +1,7 @@
 import ScheduleImport from "./ScheduleImport";
+import ScheduleDownloads from "./ScheduleDownloads";
+import Receipts from "./Receipts";
+import CameraTranslate from "./CameraTranslate";
 import AppUpdater from "./AppUpdater";
 import { replaceImportedStops, restoreImportedStops } from "./scheduleCsv";
 import { reorderScheduleItems } from "./scheduleOrder";
@@ -32,6 +35,7 @@ import {
 import { getUser, logout, setUser } from "./auth";
 import { mergeTripChanges, tripsAreEqual } from "./tripMerge";
 import { changeTripDates, datesBetween, visibleScheduleDays } from "./tripSchedule";
+import { restoreScheduleBackup } from "./scheduleBackup";
 
 const emptyTrip = {
   tripName: "My Adventure",
@@ -247,7 +251,7 @@ function resizeAvatar(file) {
 }
 
 const Icon = ({ name }) => {
-  const icons = { shop: "SHOP", plan: "PLAN", exchange: "FX", wheel: "PICK", note: "NOTE" };
+  const icons = { shop: "SHOP", plan: "PLAN", exchange: "FX", wheel: "PICK", note: "NOTE", translate: "SCAN" };
   return (
     <span className="tab-kanji" aria-hidden="true">
       {icons[name]}
@@ -714,6 +718,7 @@ export default function TripToolsApp() {
           ["exchange", "exchange", "Exchange"],
           ["wheel", "wheel", "Who pays?"],
           ["notes", "note", "Notes"],
+          ["translate", "translate", "Translate"],
         ].map(([id, icon, label]) => (
           <button
             key={id}
@@ -741,8 +746,20 @@ export default function TripToolsApp() {
           />
         )}
         {tab === "schedule" && (
+          <>
+          <div className="schedule-heading-actions schedule-transfer">
+            <ScheduleImport days={scheduleDays} onImport={(stops, restoreMissing) => {
+              const applyImport = restoreMissing ? restoreImportedStops : replaceImportedStops;
+              const imported = applyImport(scheduleDays, stops, makeId);
+              const byId = new Map(imported.map((day) => [day.id, day]));
+              setTrip((current) => ({ ...current, days: current.days.map((day) => byId.get(day.id) ?? day) }));
+            }} onRestore={(backup) => {
+              const restored = restoreScheduleBackup(trip, backup);
+              setTrip((current) => current === trip ? restored : restoreScheduleBackup(current, backup));
+            }} />
+            <ScheduleDownloads trip={trip} days={scheduleDays} tripId={tripId} />
+          </div>
           <Schedule
-            setTrip={setTrip}
             trip={trip}
             dates={tripDates}
             days={scheduleDays}
@@ -755,6 +772,7 @@ export default function TripToolsApp() {
             nextCountdown={nextCountdown}
             ended={tripEnded}
           />
+          </>
         )}
         {tab === "exchange" && <Exchange trip={trip} />}
         {tab === "wheel" && (
@@ -770,7 +788,11 @@ export default function TripToolsApp() {
             dismissWinner={() => setWinner("")}
           />
         )}
-        {tab === "notes" && <Notes trip={trip} setTrip={setTrip} />}
+        {tab === "notes" && <>
+          <Notes trip={trip} setTrip={setTrip} />
+          <Receipts key={tripId} trip={trip} tripId={tripId} account={account} />
+        </>}
+        {tab === "translate" && <CameraTranslate key={tripId} trip={trip} />}
       </section>
       <footer>
         <span>BETTER TOGETHER</span> · A journey is better with company
@@ -1613,7 +1635,6 @@ function Shopping({ tripId, trip, setTrip, text, setText, editing, setEditing })
 }
 
 function Schedule({
-  setTrip,
   trip,
   dates,
   days,
@@ -1692,20 +1713,7 @@ function Schedule({
             ? `${visited} of ${allStops.length} places visited.`
             : `Shape each day, then let Trip Tools guide you in ${trip.city || "your destination"}.`
         }
-        action={
-          <div className="schedule-heading-actions">
-            <ScheduleImport days={days} onImport={(stops, restoreMissing) => {
-              const applyImport = restoreMissing ? restoreImportedStops : replaceImportedStops;
-              const importedDays = applyImport(days, stops, makeId);
-              const byId = new Map(importedDays.map((day) => [day.id, day]));
-              setTrip(current => ({
-                ...current,
-                days: current.days.map((day) => byId.get(day.id) ?? day),
-              }));
-            }} />
-            {planning && <button className="primary-btn" onClick={() => setPlanning(false)}>Done editing &#10003;</button>}
-          </div>
-        }
+        action={planning && <button className="primary-btn" onClick={() => setPlanning(false)}>Done editing &#10003;</button>}
       />
       <div className="day-stack">
         {days.map((day, index) => (

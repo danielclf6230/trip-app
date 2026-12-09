@@ -1,4 +1,4 @@
-.main-tabs{grid-template-columns:repeat(5,1fr)}
+.main-tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 
 .exchange-card{width:min(780px,100%);margin:0 auto;border:1px solid var(--line);border-left:4px solid var(--red);background:#fffdf8;box-shadow:10px 10px 0 rgba(23,63,72,.06)}
 .exchange-inputs{display:grid;grid-template-columns:minmax(170px,1.4fr) minmax(120px,.75fr) 42px minmax(120px,.75fr);align-items:end;gap:18px;padding:27px 30px;border-bottom:1px solid var(--line)}

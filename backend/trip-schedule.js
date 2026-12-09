@@ -22,9 +22,10 @@ export function retainScheduleDays(storedDays, proposedDays) {
 }
 
 export function tripForClient(trip, includeAllDays) {
-  if (includeAllDays) return trip;
+  const { receipts: _receipts, ...publicTrip } = trip;
+  if (includeAllDays) return publicTrip;
   return {
-    ...trip,
+    ...publicTrip,
     days: trip.days
       .filter((day) => day.date >= trip.startDate && day.date <= trip.endDate && trip.startDate)
       .slice(0, 60),

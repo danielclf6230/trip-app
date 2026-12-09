@@ -9,13 +9,15 @@ function getToken() {
   return getUser()?.token ?? null;
 }
 
-async function request(path, { method = "GET", body, timeoutMs } = {}) {
+async function request(path, { method = "GET", body, timeoutMs, signal } = {}) {
   const token = getToken();
   const response = await fetch(`${base}${path}`, {
     method,
     headers: { ...(body instanceof FormData ? {} : { "Content-Type": "application/json" }), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
-    ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
+    ...(timeoutMs || signal ? { signal: timeoutMs
+      ? signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs)
+      : signal } : {}),
   });
   const raw = await response.text();
   let data = {};
@@ -158,6 +160,39 @@ export function uploadShoppingPhoto(tripId, file, item, create = false) {
 
 export function deleteShoppingItem(tripId, itemId, photoId) {
   return request(`/api/trip/photos/shopping/${encodeURIComponent(itemId)}?tripId=${tripId}`, { method: "DELETE", body: { photoId } });
+}
+
+export function loadReceipts(tripId, attachments = true) {
+  return request("/api/trip/receipts?" + new URLSearchParams({ tripId, attachments: attachments ? "1" : "0" }));
+}
+
+export function uploadReceipt(tripId, file, details) {
+  const body = new FormData();
+  body.append("receipt", file);
+  body.append("details", JSON.stringify(details));
+  return request("/api/trip/receipts?" + new URLSearchParams({ tripId }), { method: "POST", body });
+}
+
+export function editReceipt(tripId, id, details) {
+  return request("/api/trip/receipts/" + encodeURIComponent(id) + "?" + new URLSearchParams({ tripId }), {
+    method: "PATCH", body: details,
+  });
+}
+
+export function deleteReceipt(tripId, id) {
+  return request("/api/trip/receipts/" + encodeURIComponent(id) + "?" + new URLSearchParams({ tripId }), {
+    method: "DELETE",
+  });
+}
+
+export function translationStatus() {
+  return request("/api/trip/translation");
+}
+
+export function translateLines(from, to, lines, signal) {
+  return request("/api/trip/translation", {
+    method: "POST", body: { from, to, lines }, signal,
+  });
 }
 
 export function loadAvatar() { return request("/api/auth/avatar"); }
