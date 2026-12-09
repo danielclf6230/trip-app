@@ -26,7 +26,6 @@ const speechLocales = {
 const maxLength = 300;
 const recognitionErrors = {
   "not-allowed": "Allow microphone access to speak, or type below.",
-  "service-not-allowed": "Speech recognition is unavailable here. You can type below.",
   "audio-capture": "No microphone was found. You can type below.",
   "language-not-supported": "Your device couldn’t recognize this language. Try keyboard dictation or type below.",
   "no-speech": "No speech was heard. Try again or type below.",
@@ -38,13 +37,16 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
   const [source, setSource] = useState("");
   const [result, setResult] = useState("");
   const [listening, setListening] = useState(false);
+  const [recognitionBlocked, setRecognitionBlocked] = useState(false);
   const [translating, setTranslating] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState("");
   const recognition = useRef(null);
+  const sourceField = useRef(null);
   const pending = useRef(null);
   const speech = useRef(null);
   const Recognition = globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition;
+  const useKeyboard = !Recognition || recognitionBlocked;
 
   useEffect(() => () => {
     const session = recognition.current;
@@ -124,6 +126,10 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
         if (recognition.current !== session) return;
         recognition.current = null;
         setListening(false);
+        if (code === "service-not-allowed") {
+          setRecognitionBlocked(true);
+          return;
+        }
         setError(recognitionErrors[code] ?? "Speech recognition failed. Try again or type below.");
       };
       session.onend = () => {
@@ -211,16 +217,19 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
       </label>
     </div>
     <div className="voice-actions">
-      {Recognition && <button type="button" className="primary-btn" disabled={!ready} onClick={toggleListening}>
+      {useKeyboard ? <button type="button" className="outline-btn" onClick={() => sourceField.current?.focus()}>
+        Use keyboard dictation
+      </button> : <button type="button" className="primary-btn" disabled={!ready} onClick={toggleListening}>
         {listening ? "Stop listening" : "Start speaking"}
       </button>}
       <span className="translate-status" role="status">
-        {translating ? "Translating…" : listening ? "Listening…" : !Recognition ? "Use keyboard dictation or type below." : ""}
+        {translating ? "Translating…" : listening ? "Listening…" : useKeyboard
+          ? "In-page speech is unavailable. Tap your keyboard’s microphone, then tap Translate text." : ""}
       </span>
     </div>
     <div className="voice-fields">
       <label>Original
-        <textarea value={source} lang={speechLocales[from]} dir="auto" rows={2} maxLength={maxLength} readOnly={listening}
+        <textarea ref={sourceField} value={source} lang={speechLocales[from]} dir="auto" rows={2} maxLength={maxLength} readOnly={listening}
           onChange={(event) => { setSource(event.target.value); clearTranslation(); }} />
       </label>
       <div className="voice-output">

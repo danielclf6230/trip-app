@@ -297,15 +297,23 @@ html.trip-is-loading,
 }
 
 .voice-languages {
-  grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr);
+  --language-control-height: 44px;
+  grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
   align-items: end;
   gap: clamp(6px, 2vw, 12px);
+}
+
+.voice-languages select,
+.voice-languages .voice-swap {
+  box-sizing: border-box;
+  height: var(--language-control-height);
+  min-height: var(--language-control-height);
+  margin: 0;
 }
 
 .voice-swap {
   display: grid;
   place-items: center;
-  min-height: 44px;
   padding: 0;
 }
 
