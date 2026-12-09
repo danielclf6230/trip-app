@@ -13,6 +13,7 @@ import rateLimit from "express-rate-limit";
 import { makePool } from "./db.js";
 import { loginHandler, requireAuth } from "./auth.js";
 import { mergeTripChanges } from "./trip-merge.js";
+import { retainScheduleDays, tripForClient } from "./trip-schedule.js";
 import { desktopUpdatesRouter } from "./desktop-updates.js";
 
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
@@ -146,8 +147,7 @@ const TripSchema = z.object({
           )
           .max(500),
       }),
-    )
-    .max(60),
+    ),
   travelers: z
     .array(
       z.object({
@@ -1059,10 +1059,13 @@ app.get("/api/trip", async (req, res) => {
         .status(404)
         .json({ ok: false, error: "No trip is connected to this account." });
     const ownerPrivileges = await hasOwnerPrivileges(req.user.id);
+    const trip = typeof membership.trip_data === "string"
+      ? JSON.parse(membership.trip_data)
+      : membership.trip_data;
     res.json({
       ok: true,
       id: membership.trip_id,
-      trip: membership.trip_data,
+      trip: tripForClient(trip, req.query.allScheduleDays === "1"),
       role: membership.role,
       canInvite: ownerPrivileges,
       updatedAt: membership.updated_at,
@@ -1077,24 +1080,7 @@ app.put("/api/trip", async (req, res) => {
   const parsed = TripSchema.safeParse(req.body);
   if (!parsed.success)
     return res.status(400).json({ ok: false, error: parsed.error.flatten() });
-  try {
-    const profileId = Number(req.query.tripId);
-    if (!Number.isSafeInteger(profileId) || profileId < 1)
-      return res.status(400).json({ ok: false, error: "Choose a valid trip." });
-    const membership = await getTripAccess(req.user.id, profileId);
-    if (!membership)
-      return res
-        .status(404)
-        .json({ ok: false, error: "No trip is connected to this account." });
-    await pool.execute(
-      "UPDATE trip_tools_trips SET trip_data = ? WHERE id = ?",
-      [JSON.stringify(parsed.data), membership.trip_id],
-    );
-    res.json({ ok: true });
-  } catch (error) {
-    console.error("Save trip failed:", error);
-    res.status(500).json({ ok: false, error: error.message });
-  }
+  return saveTripData(req, res, parsed.data);
 });
 
 app.patch("/api/trip", async (req, res) => {
@@ -1104,6 +1090,10 @@ app.patch("/api/trip", async (req, res) => {
   if (!parsed.success)
     return res.status(400).json({ ok: false, error: parsed.error.flatten() });
 
+  return saveTripData(req, res, parsed.data.trip, parsed.data.base);
+});
+
+async function saveTripData(req, res, proposed, base) {
   const tripId = Number(req.query.tripId);
   if (!Number.isSafeInteger(tripId) || tripId < 1)
     return res.status(400).json({ ok: false, error: "Choose a valid trip." });
@@ -1130,8 +1120,11 @@ app.patch("/api/trip", async (req, res) => {
       typeof memberships[0].trip_data === "string"
         ? JSON.parse(memberships[0].trip_data)
         : memberships[0].trip_data;
-    const merged = mergeTripChanges(parsed.data.base, parsed.data.trip, stored);
-    const validated = TripSchema.safeParse(merged);
+    const merged = base ? mergeTripChanges(base, proposed, stored) : proposed;
+    const validated = TripSchema.safeParse({
+      ...merged,
+      days: retainScheduleDays(stored.days, merged.days),
+    });
     if (!validated.success) {
       await connection.rollback();
       return res.status(409).json({
@@ -1146,7 +1139,10 @@ app.patch("/api/trip", async (req, res) => {
       [JSON.stringify(validated.data), memberships[0].trip_id],
     );
     await connection.commit();
-    res.json({ ok: true, trip: validated.data });
+    res.json({
+      ok: true,
+      trip: tripForClient(validated.data, req.query.allScheduleDays === "1"),
+    });
   } catch (error) {
     await connection.rollback();
     console.error("Merge trip changes failed:", error);
@@ -1154,7 +1150,7 @@ app.patch("/api/trip", async (req, res) => {
   } finally {
     connection.release();
   }
-});
+}
 
 app.get("/api/trip/members", async (req, res) => {
   try {

@@ -1,6 +1,6 @@
 import ScheduleImport from "./ScheduleImport";
 import AppUpdater from "./AppUpdater";
-import { replaceImportedStops } from "./scheduleCsv";
+import { replaceImportedStops, restoreImportedStops } from "./scheduleCsv";
 import { reorderScheduleItems } from "./scheduleOrder";
 import { DndContext, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
@@ -31,6 +31,7 @@ import {
 } from "./api";
 import { getUser, logout, setUser } from "./auth";
 import { mergeTripChanges, tripsAreEqual } from "./tripMerge";
+import { changeTripDates, datesBetween, visibleScheduleDays } from "./tripSchedule";
 
 const emptyTrip = {
   tripName: "My Adventure",
@@ -175,6 +176,13 @@ const emptyStop = () => ({
   checked: false,
 });
 
+const createScheduleDay = (date) => ({
+  id: makeId(),
+  date,
+  completed: false,
+  items: [emptyStop()],
+});
+
 function dateAt(value) {
   if (!value) return null;
   const [year, month, day] = value.split("-").map(Number);
@@ -197,25 +205,6 @@ function prettyDate(value, options = {}) {
     weekday: options.weekday ? "short" : undefined,
     year: options.year ? "numeric" : undefined,
   }).format(date);
-}
-
-function datesBetween(start, end) {
-  const first = dateAt(start);
-  const last = dateAt(end);
-  if (!first || !last || last < first) return [];
-  const result = [];
-  for (
-    let cursor = first;
-    cursor <= last && result.length < 60;
-    cursor = new Date(
-      cursor.getFullYear(),
-      cursor.getMonth(),
-      cursor.getDate() + 1,
-    )
-  ) {
-    result.push(localDate(cursor));
-  }
-  return result;
 }
 
 function countdown(target, now) {
@@ -313,7 +302,6 @@ export default function TripToolsApp() {
   const [manageOpen, setManageOpen] = useState(false);
   const [canInvite, setCanInvite] = useState(false);
   const firstLoad = useRef(true);
-  const viewingCompletedTrip = useRef(false);
   const syncedTrip = useRef(emptyTrip);
   const latestTrip = useRef(emptyTrip);
   const activeTripId = useRef(null);
@@ -412,31 +400,35 @@ export default function TripToolsApp() {
   const todayLocal = localDate(now);
   const localTimezone =
     Intl.DateTimeFormat().resolvedOptions().timeZone || "Local time";
-  useEffect(() => {
-    if (!loaded) return;
-    const hasOldOpenDay = trip.days.some(
-      (day) => day.date < todayLocal && !day.completed,
-    );
-    if (hasOldOpenDay)
-      setTrip((current) => ({
-        ...current,
-        days: current.days.map((day) =>
-          day.date < todayLocal ? { ...day, completed: true } : day,
-        ),
-      }));
-  }, [todayLocal, loaded, trip.days]);
-
   const tripDates = useMemo(
     () => datesBetween(trip.startDate, trip.endDate),
     [trip.startDate, trip.endDate],
   );
-  const activeIndex = trip.days.findIndex((day) => day.date === todayLocal);
-  const activeDay = activeIndex >= 0 ? trip.days[activeIndex] : null;
+  const scheduleDays = useMemo(
+    () => visibleScheduleDays(trip.days, tripDates),
+    [trip.days, tripDates],
+  );
+  useEffect(() => {
+    if (!loaded) return;
+    const pastDayIds = new Set(
+      scheduleDays.filter((day) => day.date < todayLocal && !day.completed).map((day) => day.id),
+    );
+    if (pastDayIds.size)
+      setTrip((current) => ({
+        ...current,
+        days: current.days.map((day) =>
+          pastDayIds.has(day.id) ? { ...day, completed: true } : day,
+        ),
+      }));
+  }, [todayLocal, loaded, scheduleDays]);
+
+  const activeIndex = scheduleDays.findIndex((day) => day.date === todayLocal);
+  const activeDay = scheduleDays[activeIndex];
   const tripStarted = trip.startDate && todayLocal >= trip.startDate;
   const tripEnded = trip.endDate && todayLocal > trip.endDate;
   const showActive = activeDay && !activeDay.completed && !planning;
   const beforeTrip = trip.startDate && todayLocal < trip.startDate;
-  const nextDay = trip.days.find(
+  const nextDay = scheduleDays.find(
     (day) => day.date > todayLocal && !day.completed,
   );
   const nextCountdown =
@@ -460,9 +452,6 @@ export default function TripToolsApp() {
     await selectActiveTrip(id);
     const selected = await loadTrip(id);
     const prepared = prepareTrip(selected.trip);
-    viewingCompletedTrip.current = tripIsCompleted(
-      tripList.find((item) => item.id === id) || selected.trip,
-    );
     activeTripId.current = selected.id;
     syncedTrip.current = prepared;
     latestTrip.current = prepared;
@@ -481,7 +470,6 @@ export default function TripToolsApp() {
   async function showTripList() {
     try {
       await refreshTrips();
-      viewingCompletedTrip.current = false;
       activeTripId.current = null;
       await selectActiveTrip(null);
       localStorage.setItem(`trip-tools-active-trip-${userId || "account"}`, "list");
@@ -496,43 +484,6 @@ export default function TripToolsApp() {
     const created = await createTrip(values);
     await refreshTrips();
     await openTripProfile(created.id);
-  }
-
-  useEffect(() => {
-    if (!loaded || view !== "trip" || !tripId || !tripEnded || viewingCompletedTrip.current) return undefined;
-    const timer = setTimeout(async () => {
-      try {
-        const result = await saveTrip(tripId, trip, syncedTrip.current);
-        syncedTrip.current = prepareTrip(result.trip);
-        await refreshTrips();
-        await selectActiveTrip(null);
-        activeTripId.current = null;
-        localStorage.setItem(`trip-tools-active-trip-${userId || "account"}`, "list");
-        setView("list");
-        setSaveState("Trip completed");
-      } catch (error) {
-        setSaveState(`Not saved: ${error.message}`);
-      }
-    }, 800);
-    return () => clearTimeout(timer);
-  }, [loaded, view, tripId, tripEnded, trip, userId]);
-
-  function updateTripDates(startDate, endDate) {
-    const dates = datesBetween(startDate, endDate);
-    setTrip((current) => ({
-      ...current,
-      startDate,
-      endDate,
-      days: dates.map(
-        (date) =>
-          current.days.find((day) => day.date === date) || {
-            id: makeId(),
-            date,
-            completed: false,
-            items: [emptyStop()],
-          },
-      ),
-    }));
   }
 
   function updateDay(dayId, callback) {
@@ -701,7 +652,10 @@ export default function TripToolsApp() {
               <input
                 type="date"
                 value={trip.startDate}
-                onChange={(e) => updateTripDates(e.target.value, trip.endDate)}
+                onChange={(e) => {
+                  const date = e.target.value;
+                  setTrip((current) => changeTripDates(current, "startDate", date, createScheduleDay));
+                }}
               />
             </label>
             <span className="range-line">→</span>
@@ -711,9 +665,10 @@ export default function TripToolsApp() {
                 type="date"
                 min={trip.startDate}
                 value={trip.endDate}
-                onChange={(e) =>
-                  updateTripDates(trip.startDate, e.target.value)
-                }
+                onChange={(e) => {
+                  const date = e.target.value;
+                  setTrip((current) => changeTripDates(current, "endDate", date, createScheduleDay));
+                }}
               />
             </label>
           </div>
@@ -790,6 +745,7 @@ export default function TripToolsApp() {
             setTrip={setTrip}
             trip={trip}
             dates={tripDates}
+            days={scheduleDays}
             updateDay={updateDay}
             showActive={showActive}
             activeDay={activeDay}
@@ -1660,6 +1616,7 @@ function Schedule({
   setTrip,
   trip,
   dates,
+  days,
   updateDay,
   showActive,
   activeDay,
@@ -1669,7 +1626,7 @@ function Schedule({
   nextCountdown,
   ended,
 }) {
-  const allStops = trip.days.flatMap((day) => day.items);
+  const allStops = days.flatMap((day) => day.items);
   const visited = allStops.filter((item) => item.checked).length;
   if (!dates.length)
     return (
@@ -1711,7 +1668,7 @@ function Schedule({
             {nextCountdown.hours}h {nextCountdown.minutes}m
           </strong>
           <small>
-            {prettyDate(trip.days.find((d) => d.date > activeDay.date)?.date, {
+            {prettyDate(days.find((d) => d.date > activeDay.date && !d.completed)?.date, {
               weekday: true,
             })}
           </small>
@@ -1737,16 +1694,21 @@ function Schedule({
         }
         action={
           <div className="schedule-heading-actions">
-            <ScheduleImport days={trip.days} onImport={stops => {
-              replaceImportedStops(trip.days, stops, () => 'preview');
-              setTrip(current => ({ ...current, days: replaceImportedStops(current.days, stops, makeId) }));
+            <ScheduleImport days={days} onImport={(stops, restoreMissing) => {
+              const applyImport = restoreMissing ? restoreImportedStops : replaceImportedStops;
+              const importedDays = applyImport(days, stops, makeId);
+              const byId = new Map(importedDays.map((day) => [day.id, day]));
+              setTrip(current => ({
+                ...current,
+                days: current.days.map((day) => byId.get(day.id) ?? day),
+              }));
             }} />
             {planning && <button className="primary-btn" onClick={() => setPlanning(false)}>Done editing &#10003;</button>}
           </div>
         }
       />
       <div className="day-stack">
-        {trip.days.map((day, index) => (
+        {days.map((day, index) => (
           <DayEditor
             key={day.id}
             day={day}

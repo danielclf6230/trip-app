@@ -66,3 +66,25 @@ export function replaceImportedStops(days, stops, makeId) {
     return { ...day, completed: false, items };
   });
 }
+
+export function restoreImportedStops(days, stops, makeId) {
+  const imported = replaceImportedStops(days, stops, makeId);
+  return days.map((day, index) => {
+    const available = day.items.filter((item) => item.place.trim());
+    const normalizedPlace = (item) => item.place.trim().toLowerCase();
+    const unmatched = (stop, matchTime) => {
+      const match = available.findIndex((item) =>
+        normalizedPlace(item) === normalizedPlace(stop) && (!matchTime || item.time === stop.time),
+      );
+      if (match === -1) return true;
+      available.splice(match, 1);
+      return false;
+    };
+    const missing = imported[index].items
+      .filter((stop) => unmatched(stop, true))
+      .filter((stop) => unmatched(stop, false));
+    if (!missing.length) return day;
+    const items = day.items.filter((item) => item.place || item.time || item.duration || item.note || item.checked);
+    return { ...day, items: [...items, ...missing] };
+  });
+}

@@ -64,23 +64,23 @@ export function updateAvatar(avatarUrl) {
 }
 
 export async function loadTrip(tripId) {
-  const data = await request(`/api/trip?tripId=${tripId}`);
+  const data = await request(`/api/trip?tripId=${tripId}&allScheduleDays=1`);
   return { id: data.id, trip: data.trip, canInvite: Boolean(data.canInvite), membershipRole: data.role };
 }
 
 export async function saveTrip(tripId, trip, base) {
   try {
-    return await request(`/api/trip?tripId=${tripId}`, {
+    return await request(`/api/trip?tripId=${tripId}&allScheduleDays=1`, {
       method: "PATCH",
       body: { base, trip },
     });
   } catch (error) {
     if (error.status !== 404 || !/Cannot PATCH/i.test(error.message)) throw error;
-    const result = await request(`/api/trip?tripId=${tripId}`, {
+    const result = await request(`/api/trip?tripId=${tripId}&allScheduleDays=1`, {
       method: "PUT",
       body: trip,
     });
-    return { ...result, trip };
+    return { ...result, trip: result.trip ?? trip };
   }
 }
 
