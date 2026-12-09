@@ -3,6 +3,7 @@ import { scanTranslationPhoto, translateLines, translationStatus } from "./api";
 import { createOcrWorker, defaultOcrLanguage, fileCanvas, recognizeImage, translationLanguages } from "./ocr";
 import { cleanChineseTranslation, latinOnlyLine, lineRegion, normalizeOcrText, withoutPrice } from "./translationFrame";
 import VoiceTranslate from "./VoiceTranslate";
+import TripSectionTitle from "./TripSectionTitle";
 
 const unreadableTranslations = {
   "zh-Hant": "未能翻譯",
@@ -228,7 +229,8 @@ export default function PhotoTranslate({ trip, tripId }) {
 
   const selected = lines[activeLine];
   return <section className="trip-translate" aria-labelledby="translate-heading">
-    <h2 id="translate-heading">Translate</h2>
+    <TripSectionTitle tab="translate" id="translate-heading" title="Translate"
+      text="Translate a conversation or read text in a photo." />
     <VoiceTranslate tripId={tripId} destinationLanguage={defaultOcrLanguage(trip)} service={service} />
     <section className="translate-card photo-translate" aria-labelledby="photo-heading">
       <h3 id="photo-heading">Photo translation</h3>

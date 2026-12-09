@@ -1,6 +1,7 @@
 import ScheduleImport from "./ScheduleImport";
 import ScheduleDownloads from "./ScheduleDownloads";
 import PhotoTranslate from "./PhotoTranslate";
+import SectionTitle, { tripTabs, TripTabIcon } from "./TripSectionTitle";
 import AppUpdater from "./AppUpdater";
 import { replaceImportedStops, restoreImportedStops } from "./scheduleCsv";
 import { reorderScheduleItems } from "./scheduleOrder";
@@ -248,15 +249,6 @@ function resizeAvatar(file) {
     image.src = objectUrl;
   });
 }
-
-const tripTabs = [
-  ["shopping", "Shopping", "M4 8h16l1 13H3L4 8Zm4 2V7a4 4 0 0 1 8 0v3"],
-  ["schedule", "Schedule", "M4 5h16v16H4zM8 3v4m8-4v4M4 10h16m-12 5 2 2 5-4"],
-  ["exchange", "Exchange", "M4 8h16m-4-4 4 4-4 4m4 4H4m4-4-4 4 4 4"],
-  ["wheel", "Who pays?", "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 0v18M4.2 7.5l15.6 9m0-9-15.6 9"],
-  ["notes", "Notes", "M5 3h10l4 4v14H5zM15 3v5h4M8 12h8m-8 4h8"],
-  ["translate", "Translate", "M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4M8 9h8m-8 3h8m-8 3h5"],
-];
 
 export default function TripToolsApp() {
   const nav = useNavigate();
@@ -733,10 +725,7 @@ export default function TripToolsApp() {
             className={tab === id ? "active" : ""}
             onClick={() => setTab(id)}
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
-              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-              <path d={icon} />
-            </svg>
+            <TripTabIcon path={icon} />
           </button>
         ))}
       </nav>
@@ -756,19 +745,6 @@ export default function TripToolsApp() {
           />
         )}
         {tab === "schedule" && (
-          <>
-          <div className="schedule-heading-actions schedule-transfer">
-            <ScheduleImport days={scheduleDays} onImport={(stops, restoreMissing) => {
-              const applyImport = restoreMissing ? restoreImportedStops : replaceImportedStops;
-              const imported = applyImport(scheduleDays, stops, makeId);
-              const byId = new Map(imported.map((day) => [day.id, day]));
-              setTrip((current) => ({ ...current, days: current.days.map((day) => byId.get(day.id) ?? day) }));
-            }} onRestore={(backup) => {
-              const restored = restoreScheduleBackup(trip, backup);
-              setTrip((current) => current === trip ? restored : restoreScheduleBackup(current, backup));
-            }} />
-            <ScheduleDownloads trip={trip} days={scheduleDays} tripId={tripId} />
-          </div>
           <Schedule
             trip={trip}
             dates={tripDates}
@@ -781,8 +757,19 @@ export default function TripToolsApp() {
             setPlanning={setPlanning}
             nextCountdown={nextCountdown}
             ended={tripEnded}
+            transferActions={<div className="schedule-heading-actions">
+              <ScheduleImport days={scheduleDays} onImport={(stops, restoreMissing) => {
+                const applyImport = restoreMissing ? restoreImportedStops : replaceImportedStops;
+                const imported = applyImport(scheduleDays, stops, makeId);
+                const byId = new Map(imported.map((day) => [day.id, day]));
+                setTrip((current) => ({ ...current, days: current.days.map((day) => byId.get(day.id) ?? day) }));
+              }} onRestore={(backup) => {
+                const restored = restoreScheduleBackup(trip, backup);
+                setTrip((current) => current === trip ? restored : restoreScheduleBackup(current, backup));
+              }} />
+              <ScheduleDownloads trip={trip} days={scheduleDays} tripId={tripId} />
+            </div>}
           />
-          </>
         )}
         {tab === "exchange" && <Exchange trip={trip} />}
         {tab === "wheel" && (
@@ -1239,19 +1226,6 @@ function PasswordModal({ user, onClose, onLogout, onUserUpdate }) {
   );
 }
 
-function SectionTitle({ eyebrow, title, text, action }) {
-  return (
-    <div className="section-heading">
-      <div>
-        <span>{eyebrow}</span>
-        <h2>{title}</h2>
-        <p>{text}</p>
-      </div>
-      {action}
-    </div>
-  );
-}
-
 function Exchange({ trip }) {
   const initialCurrency = SHOPPING_CURRENCIES.some(
     ([code]) => code === trip.shoppingCurrency,
@@ -1312,6 +1286,7 @@ function Exchange({ trip }) {
   return (
     <>
       <SectionTitle
+        tab="exchange"
         eyebrow="LATEST REFERENCE RATE · CURRENCY"
         title="Exchange"
         text="Convert travel money using the latest published exchange rate."
@@ -1479,6 +1454,7 @@ function Shopping({ tripId, trip, setTrip, text, setText, editing, setEditing })
   return (
     <>
       <SectionTitle
+        tab="shopping"
         eyebrow="PLAN THE EXTRAS · SHOPPING"
         title="Shopping list"
         text="Plan purchases together and keep the trip budget visible."
@@ -1653,6 +1629,7 @@ function Schedule({
   setPlanning,
   nextCountdown,
   ended,
+  transferActions,
 }) {
   const allStops = days.flatMap((day) => day.items);
   const visited = allStops.filter((item) => item.checked).length;
@@ -1660,9 +1637,11 @@ function Schedule({
     return (
       <>
         <SectionTitle
+          tab="schedule"
           eyebrow="BUILD YOUR DAYS · ITINERARY"
           title="Schedule"
           text="Set the trip dates above and each day will appear here."
+          action={transferActions}
         />
         <Empty text="Choose a start and end date to begin planning." />
       </>
@@ -1675,16 +1654,19 @@ function Schedule({
         destination={trip.city || trip.country || "YOUR TRIP"}
         updateDay={updateDay}
         onPlan={() => setPlanning(true)}
+        transferActions={transferActions}
       />
     );
   if (nextCountdown && !planning)
     return (
       <>
         <SectionTitle
+          tab="schedule"
           eyebrow="DAY COMPLETE · SHARED PROGRESS"
           title="Beautiful work today"
           text={`${activeDay.items.filter((i) => i.checked).length} visited · ${activeDay.items.filter((i) => !i.checked).length} missed`}
-          action={
+          action={transferActions}
+          secondary={
             <button className="outline-btn" onClick={() => setPlanning(true)}>
               View full plan
             </button>
@@ -1711,6 +1693,7 @@ function Schedule({
   return (
     <>
       <SectionTitle
+        tab="schedule"
         eyebrow={ended ? "JOURNEY COMPLETE · MEMORIES" : "BUILD YOUR DAYS · ITINERARY"}
         title={
           ended ? "Your trip at a glance" : `${dates.length}-day itinerary`
@@ -1720,7 +1703,8 @@ function Schedule({
             ? `${visited} of ${allStops.length} places visited.`
             : `Shape each day, then let Trip Tools guide you in ${trip.city || "your destination"}.`
         }
-        action={planning && <button className="primary-btn" onClick={() => setPlanning(false)}>Done editing &#10003;</button>}
+        action={transferActions}
+        secondary={planning && <button className="primary-btn" onClick={() => setPlanning(false)}>Done editing &#10003;</button>}
       />
       <div className="day-stack">
         {days.map((day, index) => (
@@ -1912,7 +1896,7 @@ function SortableStopEditor({ item, itemIndex, updateStop, removeStop, reorderWi
   );
 }
 
-function ActiveDay({ day, index, destination, updateDay, onPlan }) {
+function ActiveDay({ day, index, destination, updateDay, onPlan, transferActions }) {
   const done = day.items.filter((item) => item.checked).length;
   const toggle = (id, checked) =>
     updateDay(day.id, (value) => ({
@@ -1924,10 +1908,12 @@ function ActiveDay({ day, index, destination, updateDay, onPlan }) {
   return (
     <>
       <SectionTitle
+        tab="schedule"
         eyebrow={`TODAY IN ${destination.toUpperCase()} · LIVE PLAN`}
         title={`Day ${index + 1} · ${prettyDate(day.date, { weekday: true })}`}
         text={`${done} of ${day.items.length} locations visited. Check them off as you go.`}
-        action={
+        action={transferActions}
+        secondary={
           <button className="outline-btn" onClick={onPlan}>
             Full itinerary
           </button>
@@ -2041,6 +2027,7 @@ function Wheel({
   return (
     <>
       <SectionTitle
+        tab="wheel"
         eyebrow="LEAVE IT TO LUCK · FAIR PICK"
         title="Who’s paying?"
         text="Add everyone, spin the wheel, and let fate choose the generous one."
@@ -2178,6 +2165,7 @@ function Notes({ trip, setTrip }) {
   return (
     <>
       <SectionTitle
+        tab="notes"
         eyebrow="KEEP THE DETAILS · TRIP RECORD"
         title="Trip notes"
         text="Addresses, phrases, booking numbers, and every thought in between."
