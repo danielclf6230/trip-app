@@ -1,0 +1,11 @@
+{
+  "version": "1.0.12",
+  "notes": "Remember me, installed app version, roomier mobile login spacing, and an interactive picker.",
+  "pub_date": "2026-10-26T02:02:38.743Z",
+  "platforms": {
+    "darwin-aarch64": {
+      "s3Key": "releases/1.0.12/Trip-Tools-0bba88a46e3519d3.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUN25sZ3luUTJMZFNocGpvbkJ4NFZYdmJzSEJCakxxSzVpejlrSDhFRmNxSEE2QkZURVlHMFVrTC9EOUprODNXVTU2cG92c3d2REQ1SGlheHhJUTlJcytZQWZWZWtyR1FnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkyOTc5ODE4CWZpbGU6VHJpcCBUb29scy5hcHAudGFyLmd6CXZlcnNpb246MS4wLjEyCmhUdXR4NzZkSThDWXNvNHJ3UkNaTEpjWTUxZnBtQk5KS3R2VVBYaHFuWkdUb0EvTzRINTBnaXB5SkkxcDN0anRwalFnUXVmN2g0OSszWmNRaFVkakNRPT0K"
+    }
+  }
+}

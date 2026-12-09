@@ -74,7 +74,7 @@ export function validateAndroidRelease(release) {
 export function desktopUpdatesRouter(
   manifestPath = new URL("./desktop-updates.json", import.meta.url),
   androidManifestPath = new URL("./android-update.json", import.meta.url),
-  { signDownload = signReleaseDownload } = {},
+  { signDownload = signReleaseDownload, macManifestPath } = {},
 ) {
   const router = Router();
   router.get("/android.json", async (_req, res) => {
@@ -91,15 +91,18 @@ export function desktopUpdatesRouter(
   router.get("/latest.json", async (req, res) => {
     res.set("Cache-Control", "no-store");
     try {
-      const release = JSON.parse(await readFile(manifestPath, "utf8"));
+      let release = JSON.parse(await readFile(manifestPath, "utf8"));
+      const platform = req.query.target && req.query.arch && `${req.query.target}-${req.query.arch}`;
+      if (release !== null) validateDesktopRelease(release);
+      if (platform === "darwin-aarch64" && !release?.platforms[platform] && macManifestPath) {
+        release = validateDesktopRelease(JSON.parse(await readFile(macManifestPath, "utf8")));
+      }
       if (release === null) return res.status(204).end();
-      validateDesktopRelease(release);
-      if (req.query.target && req.query.arch
-        && !release.platforms[`${req.query.target}-${req.query.arch}`]) {
+      if (platform && !Object.hasOwn(release.platforms, platform)) {
         return res.status(204).end();
       }
       const platforms = Object.fromEntries(await Promise.all(Object.entries(release.platforms)
-        .filter(([platform]) => !req.query.target || !req.query.arch || platform === `${req.query.target}-${req.query.arch}`)
+        .filter(([name]) => !platform || name === platform)
         .map(async ([platform, artifact]) => [platform, await resolveArtifact(artifact, signDownload)])));
       return res.json({ ...release, platforms });
     } catch {

@@ -48,7 +48,9 @@ app.use(
   }),
 );
 
-app.use("/desktop-updates", desktopUpdatesRouter());
+app.use("/desktop-updates", desktopUpdatesRouter(undefined, undefined, {
+  macManifestPath: new URL("./macos-update.json", import.meta.url),
+}));
 
 const pool = makePool();
 
