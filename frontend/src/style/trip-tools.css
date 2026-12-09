@@ -45,9 +45,16 @@ html.trip-is-loading,
 
 .schedule-import-instructions textarea {
   display: block;
-  field-sizing: content;
-  overflow: auto;
+  height: clamp(104px, 20dvh, 144px);
+  min-height: 0;
+  overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+.schedule-import-dialog > footer .primary-btn:disabled {
+  background: #e4e7e5;
+  color: #69736e;
+  cursor: not-allowed;
 }
 
 .schedule-download {
