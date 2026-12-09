@@ -7,8 +7,8 @@ const languages = z.enum([
   "pt", "vi", "th", "id", "ar",
 ]);
 const requestSchema = z.object({
-  from: languages.optional(),
-  to: languages,
+  from: languages.or(z.literal("yue")).optional(),
+  to: languages.or(z.literal("yue")),
   lines: z.array(z.string().trim().min(1).max(300)).min(1).max(25),
 });
 const photoSchema = z.object({
@@ -102,7 +102,7 @@ export function translationRouter({ getTripRole, fetchGoogle = fetch }) {
     }
     res.set("Cache-Control", "no-store");
     if (await getTripRole(req.user.id, tripId) !== "owner") {
-      return res.status(403).json({ error: "Only the trip owner can use photo translation." });
+      return res.status(403).json({ error: "Only the trip owner can use translation." });
     }
     next();
   });

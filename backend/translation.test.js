@@ -92,4 +92,8 @@ test("Google photo translation preserves OCR positions and sends only the dish n
     },
   ]);
   assert.ok(calls.every(({ headers }) => headers["X-Goog-Api-Key"] === "test-only"));
+
+  assert.equal((await request("", { from: "yue", to: "ja", lines: ["唔該，埋單。"] })).status, 200);
+  assert.equal((await request("", { from: "ja", to: "yue", lines: ["お会計をお願いします。"] })).status, 200);
+  assert.deepEqual(calls.slice(-2).map(({ body }) => [body.source, body.target]), [["yue", "ja"], ["ja", "yue"]]);
 });

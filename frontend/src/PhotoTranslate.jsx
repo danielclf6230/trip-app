@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { scanTranslationPhoto, translateLines, translationStatus } from "./api";
 import { createOcrWorker, defaultOcrLanguage, fileCanvas, ocrLanguages, recognizeImage } from "./ocr";
 import { cleanChineseTranslation, latinOnlyLine, lineRegion, normalizeOcrText, withoutPrice } from "./translationFrame";
+import VoiceTranslate from "./VoiceTranslate";
 
 const unreadableTranslations = {
   "zh-Hant": "未能翻譯",
@@ -107,6 +108,7 @@ export default function PhotoTranslate({ trip, tripId }) {
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const preview = useRef(null);
+  const photoDialog = useRef(null);
   const lineDialog = useRef(null);
   const attempt = useRef(null);
 
@@ -126,8 +128,10 @@ export default function PhotoTranslate({ trip, tripId }) {
   }, [tripId]);
 
   useLayoutEffect(() => {
-    if (image) preview.current?.getContext("2d").drawImage(image, 0, 0);
-  }, [image]);
+    if (!image || !lines.length) return;
+    preview.current.getContext("2d").drawImage(image, 0, 0);
+    if (!photoDialog.current.open) photoDialog.current.showModal();
+  }, [image, lines]);
 
   function clearResult() {
     setLines([]);
@@ -225,14 +229,11 @@ export default function PhotoTranslate({ trip, tripId }) {
   }
 
   const selected = lines[activeLine];
-  return <section className="photo-translate" aria-labelledby="translate-heading">
-    <div className="section-heading">
-      <div>
-        <h2 id="translate-heading">Photo translation</h2>
-        <p>Choose a photo of a menu, sign, or label.</p>
-      </div>
-    </div>
-    <div className="translate-card">
+  return <section className="trip-translate" aria-labelledby="translate-heading">
+    <h2 id="translate-heading">Translate</h2>
+    <VoiceTranslate tripId={tripId} destinationLanguage={defaultOcrLanguage(trip)} service={service} />
+    <section className="translate-card photo-translate" aria-labelledby="photo-heading">
+      <h3 id="photo-heading">Photo translation</h3>
       <div className="translate-controls">
         <label>Photo language
           <select value={from} disabled={busy} onChange={(event) => changeLanguage(setFrom, event.target.value)}>
@@ -253,18 +254,26 @@ export default function PhotoTranslate({ trip, tripId }) {
         {file && !busy && !lines.length && <button type="button" className="outline-btn" onClick={() => void scan(file)}>
           Translate photo
         </button>}
+        {lines.length > 0 && <button type="button" className="outline-btn" onClick={() => photoDialog.current.showModal()}>
+          View translated photo
+        </button>}
       </div>
       {service?.cloudOcr && <p className="translate-status">Photos are sent to Google to read and translate the text.</p>}
       {(status || error) && <p className="translate-status" role={error ? "alert" : "status"}>{error || status}</p>}
-    </div>
-    {image && <div className="translate-results">
-      <div className="translate-original">
-        <header className="translate-result-header">
-          <h3>{lines.length && !showOriginal ? "Translated photo" : "Original photo"}</h3>
-          {lines.length > 0 && <button type="button" className="outline-btn" onClick={() => setShowOriginal(!showOriginal)}>
+    </section>
+    {image && lines.length > 0 && <dialog ref={photoDialog} className="translate-photo-dialog" aria-labelledby="translate-photo-title"
+      onClick={(event) => { if (event.target === event.currentTarget) photoDialog.current.close(); }}>
+      <header>
+        <h3 id="translate-photo-title">{showOriginal ? "Original photo" : "Translated photo"}</h3>
+        <button type="button" className="translate-photo-close" aria-label="Close photo" onClick={() => photoDialog.current.close()}>×</button>
+      </header>
+      <div className="translate-photo-body">
+        <div className="translate-result-header">
+          <button type="button" className="outline-btn" onClick={() => setShowOriginal(!showOriginal)}>
             {showOriginal ? "Show translation" : "Show original"}
-          </button>}
-        </header>
+          </button>
+          {!showOriginal && <p className="translate-status">Tap a translation to read it at full size.</p>}
+        </div>
         <div className="translate-image">
           <canvas ref={preview} width={image.width} height={image.height} role="img" aria-label="Original photo" />
           {!showOriginal && lines.map((line, index) => {
@@ -279,9 +288,8 @@ export default function PhotoTranslate({ trip, tripId }) {
               }}><span dir="auto">{line.display}</span></button>;
           })}
         </div>
-        {lines.length > 0 && !showOriginal && <p className="translate-status">Tap a translation to read it at full size.</p>}
       </div>
-    </div>}
+    </dialog>}
     <dialog ref={lineDialog} className="stop-notes-dialog translate-line-dialog" aria-labelledby="translate-line-title">
       <header>
         <h3 id="translate-line-title">Translated line</h3>
