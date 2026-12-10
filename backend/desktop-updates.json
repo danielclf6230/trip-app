@@ -1,15 +1,11 @@
 {
-  "version": "1.0.15",
-  "notes": "Photo translation uses one photo picker, and results fit and scroll on phones.",
-  "pub_date": "2026-12-10T01:53:07.170Z",
+  "version": "1.0.16",
+  "notes": "Trip Tools app improvements",
+  "pub_date": "2026-12-10T02:03:50.207Z",
   "platforms": {
     "windows-x86_64": {
-      "s3Key": "releases/1.0.15/Trip-Tools-windows-x86_64-9905e80d1fa5e8180c94b061a72c6fa495a735032a440b7bcf386da8a8090f03.exe",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUcXRiVEQ4c1EzbUd3ZHo5ajR3eFM0a0tYelRRcnUyWmpDV3hzNE5hQjNWWTJWOVpMekdJL3VEa0JocHpUZ3FpV2NBOFBVdE81RmhWRGtIOUZFUG91bUhpMnY0SVI1MVFJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODY3NTc5CWZpbGU6VHJpcCBUb29sc18xLjAuMTVfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjEuMC4xNQpXTks1V3RHQUhiSlhXUXg3RFo2cmc1SE1GTmRZNjJoOTR0S1NrWHd6UnlPU2d2OXVWb3JrTTJGa0lGdXNkTDVKazFFUExpdytqYndsZTg2RUVDUnNBUT09Cg=="
-    },
-    "darwin-aarch64": {
-      "s3Key": "releases/1.0.15/Trip-Tools.app.tar.gz",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUN25sZ3luUTJMZGRPcE9GTjNjSWtvNFRReXcxeFFXaytERXdrYVFsbzRHQWRocnlUalpPcFh6OEt2TmkxWmxLM0FubUZkaUt2b250YUZDU3Ird2dLWWNSNCttWnFMZkFJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODY3Mzc5CWZpbGU6VHJpcCBUb29scy5hcHAudGFyLmd6CXZlcnNpb246MS4wLjE1CjdXZlZ6R0ZHME5CdHZ2dm1vVEFzN2NFWFZXc1d3ZytqdEFpcHY0UmFRYk9uYkpIRzV4QU15UzZXcHNoUXRxTHlEeU81RWJlWnYxbG1tQVV0VWh2T0FRPT0K"
+      "s3Key": "releases/1.0.16/Trip-Tools-windows-x86_64-bfbee91e315b7d10e7f13960be8a023bd597fed94198fdc577b55abb356b6b82.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUcXRiVEQ4c1EzbUFtaHprYU8zUlBpQllocHVXR1YxRGhDRmthUkUrb3hNRU5kMU9WeUFhM0JUWmtoMHJVQUpXWkVaNWo4VXZOL3JpcSttM1dhUDkxNnlNREhFaHVpRUFBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODY4MjI0CWZpbGU6VHJpcCBUb29sc18xLjAuMTZfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjEuMC4xNgpFWlU2TWh0KzU4Z2xuOWN2Mjl4aHczOXplZTF3TlVyeU1yeUVCdWFTaWs1NUZTOEQ5S2lVUnl5aUxoYXE3dyttS3ZJdTZ2K2dXMXMwT3FiRmljWGVEQT09Cg=="
     }
   }
 }
