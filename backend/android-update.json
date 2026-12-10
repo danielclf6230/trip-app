@@ -1,5 +1,5 @@
 {
-  "version": "1.0.17",
-  "s3Key": "releases/1.0.17/Trip-Tools.apk",
-  "notes": "Photo translation results fit between the phone status bar and navigation area."
+  "version": "1.0.18",
+  "s3Key": "releases/1.0.18/Trip-Tools.apk",
+  "notes": "Group owners can use Translate on their own trips and trips they join."
 }
