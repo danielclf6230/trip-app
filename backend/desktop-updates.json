@@ -1,11 +1,15 @@
 {
   "version": "1.0.17",
-  "notes": "Trip Tools app improvements",
+  "notes": "Photo translation results fit between the phone status bar and navigation area.",
   "pub_date": "2026-12-10T02:12:30.478Z",
   "platforms": {
     "windows-x86_64": {
       "s3Key": "releases/1.0.17/Trip-Tools-windows-x86_64-db8283352dc709009305b6868483c2b687622725a48fcbb3e140501af9a71356.exe",
       "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUcXRiVEQ4c1EzbU0yc0ZxTGNpcnBxcTNWZnIvcVQ2V21vVk5JVjFRZ2JBS3d2KzNqcU9sZmxlMjNmdzJydUN2dUpKbzNSYnhiMGgvOXlldEI2KzU2bVJuWlNnMEcvRUFFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODY4NzQzCWZpbGU6VHJpcCBUb29sc18xLjAuMTdfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjEuMC4xNwo5WVlpeXRndUJwNndzbmxNSnVJejRlUTQ2Y0dISy9CREpqNll5cTlxZGY1YVVYdnBSU2EranFFQTFjVlRNNFVMVzdIL3R6Ykk4MmJ0ZzRJM25jTVlBQT09Cg=="
+    },
+    "darwin-aarch64": {
+      "s3Key": "releases/1.0.17/Trip-Tools.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUN25sZ3luUTJMZGRpNHlIcDZEZXpCMTNvczY2SDV4SEpUbEVrYlJrVlp6aTU4UFgzWWJoRVVvV2JUZFRNOWtudUVCSmpVcVQyOGVrUzN6eFBJV0ZBTlVoS0NWMm5UUHd3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODY4NDMzCWZpbGU6VHJpcCBUb29scy5hcHAudGFyLmd6CXZlcnNpb246MS4wLjE3ClJ0ZHNYVS9DWWFkQnFYNE1sa29aV0VEaEREZFI0dFF4L0xNSlFkUDVTcllhaEpTaFhTdGtPdm00UzFTNTBvc0VhQnNGYXZEckl1cW15K3c4NGFLOUFnPT0K"
     }
   }
 }
