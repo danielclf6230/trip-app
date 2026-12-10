@@ -9,7 +9,8 @@ on:
         type: string
 
 permissions:
-  contents: read
+  # Draft release assets are accessible to callers with repository write access.
+  contents: write
 
 concurrency:
   group: local-release-upload
@@ -30,6 +31,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_ID: ${{ inputs.release_id }}
+        shell: bash
         run: |
           [[ "$RELEASE_ID" =~ ^[0-9]+$ ]]
           version=$(jq -er '.version | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))' frontend/src-tauri/tauri.conf.json)
@@ -51,6 +53,7 @@ jobs:
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.RELEASE_AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.RELEASE_AWS_SECRET_ACCESS_KEY }}
+        shell: bash
         run: |
           version=$(jq -er '.version' frontend/src-tauri/tauri.conf.json)
           cd "$RUNNER_TEMP/local-release"
