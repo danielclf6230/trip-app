@@ -90,7 +90,7 @@ function scanLimit(limit) {
   });
 }
 
-export function translationRouter({ getTripRole, fetchGoogle = fetch }) {
+export function translationRouter({ canTranslate, fetchGoogle = fetch }) {
   const router = express.Router();
   router.use(async (req, res, next) => {
     const requestedTrip = req.query.tripId;
@@ -101,8 +101,8 @@ export function translationRouter({ getTripRole, fetchGoogle = fetch }) {
       return res.status(400).json({ error: "Choose a valid trip." });
     }
     res.set("Cache-Control", "no-store");
-    if (await getTripRole(req.user.id, tripId) !== "owner") {
-      return res.status(403).json({ error: "Only the trip owner can use translation." });
+    if (!(await canTranslate(req.user.id, tripId))) {
+      return res.status(403).json({ error: "Translation is available to group owners on trips they belong to." });
     }
     next();
   });

@@ -813,17 +813,17 @@ app.use("/api/trip", requireAuth);
 app.use("/api/trips", requireAuth);
 app.use("/api/trip/photos", photoRouter(pool, getTripAccess));
 app.use("/api/trip/receipts", receiptRouter(pool, getTripAccess));
-app.use("/api/trip/translation", translationRouter({ getTripRole: getTranslationTripRole }));
+app.use("/api/trip/translation", translationRouter({ canTranslate: canTranslateTrip }));
 
-async function getTranslationTripRole(userId, tripId) {
+async function canTranslateTrip(userId, tripId) {
   const [rows] = await pool.execute(
-    `SELECT m.role FROM trip_tools_members m
+    `SELECT 1 FROM trip_tools_members m
      WHERE m.user_id = ? AND m.trip_id = COALESCE(?, (
        SELECT active.trip_id FROM trip_tools_active_trips active WHERE active.user_id = m.user_id
-     ))`,
+     )) LIMIT 1`,
     [userId, tripId],
   );
-  return rows[0]?.role;
+  return Boolean(rows.length && (await getOwnerPermissions(userId)).ownsTrip);
 }
 
 async function getTripAccess(userId, tripId) {
@@ -837,7 +837,7 @@ async function getTripAccess(userId, tripId) {
   return rows[0] ?? null;
 }
 
-async function hasOwnerPrivileges(userId) {
+async function getOwnerPermissions(userId) {
   const [rows] = await pool.execute(
     `SELECT u.role,
       EXISTS(
@@ -847,7 +847,12 @@ async function hasOwnerPrivileges(userId) {
      FROM trip_users u WHERE u.id = ?`,
     [userId],
   );
-  return rows[0]?.role === "admin" || Boolean(rows[0]?.owns_trip);
+  const ownsTrip = Boolean(rows[0]?.owns_trip);
+  return { ownsTrip, canManage: rows[0]?.role === "admin" || ownsTrip };
+}
+
+async function hasOwnerPrivileges(userId) {
+  return (await getOwnerPermissions(userId)).canManage;
 }
 
 function tripDays(startDate, endDate) {
@@ -893,14 +898,7 @@ app.get("/api/trips", async (req, res) => {
        WHERE active.user_id = ?`,
       [req.user.id],
     );
-    const [permissions] = await pool.execute(
-      `SELECT u.role,
-        EXISTS(SELECT 1 FROM trip_tools_members m WHERE m.user_id = u.id AND m.role = 'owner') AS owns_trip
-       FROM trip_users u WHERE u.id = ?`,
-      [req.user.id],
-    );
-    const canManage =
-      permissions[0]?.role === "admin" || Boolean(permissions[0]?.owns_trip);
+    const canManage = await hasOwnerPrivileges(req.user.id);
     res.json({
       ok: true,
       canCreate: canManage,
@@ -1075,7 +1073,7 @@ app.get("/api/trip", async (req, res) => {
       return res
         .status(404)
         .json({ ok: false, error: "No trip is connected to this account." });
-    const ownerPrivileges = await hasOwnerPrivileges(req.user.id);
+    const { ownsTrip, canManage } = await getOwnerPermissions(req.user.id);
     const trip = typeof membership.trip_data === "string"
       ? JSON.parse(membership.trip_data)
       : membership.trip_data;
@@ -1084,7 +1082,8 @@ app.get("/api/trip", async (req, res) => {
       id: membership.trip_id,
       trip: tripForClient(trip, req.query.allScheduleDays === "1"),
       role: membership.role,
-      canInvite: ownerPrivileges,
+      canInvite: canManage,
+      canTranslate: ownsTrip,
       updatedAt: membership.updated_at,
     });
   } catch (error) {

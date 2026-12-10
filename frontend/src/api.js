@@ -67,7 +67,13 @@ export function updateAvatar(avatarUrl) {
 
 export async function loadTrip(tripId) {
   const data = await request(`/api/trip?tripId=${tripId}&allScheduleDays=1`);
-  return { id: data.id, trip: data.trip, canInvite: Boolean(data.canInvite), membershipRole: data.role };
+  return {
+    id: data.id,
+    trip: data.trip,
+    canInvite: Boolean(data.canInvite),
+    canTranslate: data.canTranslate ?? (data.role === "owner"),
+    membershipRole: data.role,
+  };
 }
 
 export async function saveTrip(tripId, trip, base) {

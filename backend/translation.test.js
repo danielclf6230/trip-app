@@ -26,13 +26,14 @@ test("Google photo translation preserves OCR positions and sends only the dish n
   delete process.env.GOOGLE_CLOUD_API_KEY;
   const calls = [];
   let activeTrip = 13;
+  let ownsAGroup = true;
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => { req.user = { id: 7 }; next(); });
   app.use("/translate", translationRouter({
-    getTripRole: async (userId, tripId) => {
+    canTranslate: async (userId, tripId) => {
       assert.equal(userId, 7);
-      return new Map([[12, "owner"], [13, "member"]]).get(tripId ?? activeTrip);
+      return ownsAGroup && [12, 13].includes(tripId ?? activeTrip);
     },
     fetchGoogle: async (url, options) => {
       calls.push({ url, body: JSON.parse(options.body), headers: options.headers });
@@ -63,24 +64,28 @@ test("Google photo translation preserves OCR positions and sends only the dish n
   assert.equal((await request("", translation)).status, 503);
   process.env.GOOGLE_CLOUD_API_KEY = "test-only";
   assert.deepEqual(await (await fetch(ownerStatus)).json(), { configured: true, cloudOcr: true });
-  assert.equal((await fetch(endpoint)).status, 403);
+  assert.equal((await fetch(endpoint)).status, 200);
   activeTrip = 12;
   assert.equal((await fetch(endpoint)).status, 200);
+  assert.equal((await fetch(endpoint + "?tripId=13")).status, 200);
+  assert.equal((await fetch(endpoint + "?tripId=99")).status, 403);
+  ownsAGroup = false;
   assert.equal((await fetch(endpoint + "?tripId=13")).status, 403);
   assert.equal((await request("/photo", photo, 13)).status, 403);
   assert.equal((await request("", translation, 13)).status, 403);
+  ownsAGroup = true;
   assert.equal((await request("/photo", photo, 99)).status, 403);
   assert.equal((await request("/photo", photo, "invalid")).status, 400);
   assert.equal((await request("/photo", { ...photo, image: "invalid" })).status, 400);
   assert.equal((await request("", { ...translation, to: "invalid" })).status, 400);
   assert.equal(calls.length, 0);
 
-  const { lines } = await (await request("/photo", photo)).json();
+  const { lines } = await (await request("/photo", photo, 13)).json();
   assert.deepEqual(lines.map(({ text }) => text), ["焼き鳥 ¥800", "ラーメン"]);
   const dish = withoutPrice(lines[0], "ja");
   assert.equal(dish.text, "焼き鳥");
   assert.deepEqual(dish.box, { x0: 10, y0: 20, x1: 40, y1: 30 });
-  assert.deepEqual(await (await request("", { ...translation, lines: [dish.text] })).json(), { lines: ["烤雞串"] });
+  assert.deepEqual(await (await request("", { ...translation, lines: [dish.text] }, 13)).json(), { lines: ["烤雞串"] });
   assert.deepEqual(calls.map(({ url, body }) => ({ url, body })), [
     {
       url: "https://vision.googleapis.com/v1/images:annotate",

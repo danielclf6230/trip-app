@@ -276,7 +276,7 @@ export default function TripToolsApp() {
 
   const [trip, setTrip] = useState(emptyTrip);
   const [tripId, setTripId] = useState(null);
-  const [tripRole, setTripRole] = useState(null);
+  const [canTranslate, setCanTranslate] = useState(false);
   const [tripList, setTripList] = useState([]);
   const [view, setView] = useState("trip");
   const [canCreateTrips, setCanCreateTrips] = useState(false);
@@ -338,7 +338,7 @@ export default function TripToolsApp() {
           syncedTrip.current = prepared;
           latestTrip.current = prepared;
           setTripId(selected.id);
-          setTripRole(selected.membershipRole);
+          setCanTranslate(selected.canTranslate);
           setTrip(prepared);
           setCanInvite(selected.canInvite);
           setView("trip");
@@ -459,8 +459,8 @@ export default function TripToolsApp() {
     syncedTrip.current = prepared;
     latestTrip.current = prepared;
     setTripId(selected.id);
-    setTripRole(selected.membershipRole);
-    if (selected.membershipRole !== "owner") {
+    setCanTranslate(selected.canTranslate);
+    if (!selected.canTranslate) {
       setTab((current) => current === "translate" ? "schedule" : current);
     }
     setTrip(prepared);
@@ -715,7 +715,7 @@ export default function TripToolsApp() {
       </section>
 
       <nav className="main-tabs" aria-label="Trip tools">
-        {tripTabs.filter(([id]) => id !== "translate" || tripRole === "owner").map(([id, label, icon]) => (
+        {tripTabs.filter(([id]) => id !== "translate" || canTranslate).map(([id, label, icon]) => (
           <button
             key={id}
             type="button"
@@ -786,7 +786,7 @@ export default function TripToolsApp() {
           />
         )}
         {tab === "notes" && <Notes trip={trip} setTrip={setTrip} />}
-        {tab === "translate" && tripRole === "owner" && <PhotoTranslate key={tripId} trip={trip} tripId={tripId} />}
+        {tab === "translate" && canTranslate && <PhotoTranslate key={tripId} trip={trip} tripId={tripId} />}
       </section>
       <footer>
         <span>BETTER TOGETHER</span> · A journey is better with company
