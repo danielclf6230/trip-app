@@ -1,5 +1,5 @@
 {
-  "version": "1.0.12",
-  "s3Key": "releases/1.0.12/Trip-Tools-da01859e5bc89df1.apk",
-  "notes": "Remember me, installed app version, roomier mobile login spacing, and an interactive picker."
+  "version": "1.0.15",
+  "s3Key": "releases/1.0.15/Trip-Tools.apk",
+  "notes": "Photo translation uses one photo picker, and results fit and scroll on phones."
 }

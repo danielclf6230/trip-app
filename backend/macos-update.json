@@ -1,11 +1,11 @@
 {
-  "version": "1.0.12",
-  "notes": "Remember me, installed app version, roomier mobile login spacing, and an interactive picker.",
-  "pub_date": "2026-10-26T02:02:38.743Z",
+  "version": "1.0.15",
+  "notes": "Photo translation uses one photo picker, and results fit and scroll on phones.",
+  "pub_date": "2026-12-10T01:50:58.124Z",
   "platforms": {
     "darwin-aarch64": {
-      "s3Key": "releases/1.0.12/Trip-Tools-0bba88a46e3519d3.app.tar.gz",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUN25sZ3luUTJMZFNocGpvbkJ4NFZYdmJzSEJCakxxSzVpejlrSDhFRmNxSEE2QkZURVlHMFVrTC9EOUprODNXVTU2cG92c3d2REQ1SGlheHhJUTlJcytZQWZWZWtyR1FnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkyOTc5ODE4CWZpbGU6VHJpcCBUb29scy5hcHAudGFyLmd6CXZlcnNpb246MS4wLjEyCmhUdXR4NzZkSThDWXNvNHJ3UkNaTEpjWTUxZnBtQk5KS3R2VVBYaHFuWkdUb0EvTzRINTBnaXB5SkkxcDN0anRwalFnUXVmN2g0OSszWmNRaFVkakNRPT0K"
+      "s3Key": "releases/1.0.15/Trip-Tools.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUN25sZ3luUTJMZGRPcE9GTjNjSWtvNFRReXcxeFFXaytERXdrYVFsbzRHQWRocnlUalpPcFh6OEt2TmkxWmxLM0FubUZkaUt2b250YUZDU3Ird2dLWWNSNCttWnFMZkFJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODY3Mzc5CWZpbGU6VHJpcCBUb29scy5hcHAudGFyLmd6CXZlcnNpb246MS4wLjE1CjdXZlZ6R0ZHME5CdHZ2dm1vVEFzN2NFWFZXc1d3ZytqdEFpcHY0UmFRYk9uYkpIRzV4QU15UzZXcHNoUXRxTHlEeU81RWJlWnYxbG1tQVV0VWh2T0FRPT0K"
     }
   }
 }
