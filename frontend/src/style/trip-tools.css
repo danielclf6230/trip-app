@@ -481,10 +481,32 @@ html.trip-is-loading,
   color: #a73b2f;
 }
 
+.translate-photo-dialog,
+.translate-line-dialog {
+  --photo-dialog-top-gap: 14px;
+  --photo-dialog-top: max(var(--photo-dialog-top-gap), calc(env(safe-area-inset-top, 0px) + 14px));
+  --photo-dialog-right: calc(env(safe-area-inset-right, 0px) + 12px);
+  --photo-dialog-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  --photo-dialog-left: calc(env(safe-area-inset-left, 0px) + 12px);
+  --photo-dialog-width: calc(100vw - var(--photo-dialog-left) - var(--photo-dialog-right));
+  --photo-dialog-height: calc(100dvh - var(--photo-dialog-top) - var(--photo-dialog-bottom));
+  position: fixed;
+  inset: var(--photo-dialog-top) var(--photo-dialog-right) var(--photo-dialog-bottom) var(--photo-dialog-left);
+  margin: auto;
+  max-height: var(--photo-dialog-height);
+}
+
+@media (pointer: coarse) {
+  .translate-photo-dialog,
+  .translate-line-dialog {
+    /* Reserve space for the status bar in mobile webviews that report a zero inset. */
+    --photo-dialog-top-gap: 44px;
+  }
+}
+
 .translate-photo-dialog {
-  width: min(780px, calc(100% - 24px));
-  height: min(820px, calc(100dvh - 28px));
-  max-height: calc(100dvh - 28px);
+  width: min(780px, var(--photo-dialog-width));
+  height: min(820px, var(--photo-dialog-height));
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--line);
@@ -581,13 +603,12 @@ html.trip-is-loading,
 .translate-line-dialog strong {
   display: block;
   margin: 14px 0 8px;
-  font-size: 20px;
+  font-size: clamp(20px, 6vw, 30px);
   overflow-wrap: anywhere;
 }
 
 .translate-line-dialog {
-  width: min(420px, calc(100vw - 32px));
-  max-height: calc(100dvh - 32px);
+  width: min(420px, var(--photo-dialog-width));
   overflow-y: auto;
   padding: 18px;
   overflow-wrap: anywhere;
@@ -595,10 +616,6 @@ html.trip-is-loading,
 
 .translate-line-dialog h3 {
   font-size: clamp(18px, 5vw, 24px);
-}
-
-.translate-line-dialog strong {
-  font-size: clamp(20px, 6vw, 30px);
 }
 
 .translate-line-dialog p {
