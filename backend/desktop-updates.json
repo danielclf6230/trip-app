@@ -1,11 +1,15 @@
 {
   "version": "1.0.18",
-  "notes": "Trip Tools app improvements",
+  "notes": "Group owners can use Translate on their own trips and trips they join.",
   "pub_date": "2026-12-10T03:49:12.734Z",
   "platforms": {
     "windows-x86_64": {
       "s3Key": "releases/1.0.18/Trip-Tools-windows-x86_64-3df75f8d681ecd95188d13f06c7752e90c4e3773df4a72f404bbb63954aaa8b0.exe",
       "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUcXRiVEQ4c1EzbURkeVNlT0wxSmxRNWFlZENLV3c5aXlLRW1ENnFFRmNhNHRLekJodXVweENjS0hlK0lpUjlTcUhBamZscVhidFIzWFo5QTlZVU1qM2RRYkROZjJ0WlFjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODc0NTQ3CWZpbGU6VHJpcCBUb29sc18xLjAuMThfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjEuMC4xOApjdkRKWGxEMUh0aThqV0ZmS1VLV1BraE13YjRYWVJzdWxVZ2FrSW0wNm5TU3Z2U1BWRmhhRVpWMGU4aENpMjFRUG52U2N3R0dEbHBwRXNHeE5PbGJDUT09Cg=="
+    },
+    "darwin-aarch64": {
+      "s3Key": "releases/1.0.18/Trip-Tools.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUN25sZ3luUTJMZFh4d1R0NHRNVkpFaEprN1VRR3B3VzFtZVkrNWJ0elJXWEgwLzZLQ0l0OEYzT2MwT21MQm1LMk9IZ0svclc2MUllaUl1UmliSENNT2VTYnhiMEE3WFF3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODc0MzM5CWZpbGU6VHJpcCBUb29scy5hcHAudGFyLmd6CXZlcnNpb246MS4wLjE4CnJ5WGxLLzVnNWZiajlpVW5SOGxZdk54dk5nWlcyQ1lOREt0d3Z5Tm1qdG5SN2MvM09QcXVoU1FkM05lLzhGUVhGTFFpeGlmMzc0K1hrMkVESkVrbEF3PT0K"
     }
   }
 }
