@@ -1,6 +1,6 @@
 /* global sampleRate */
 
-class MandarinCapture extends AudioWorkletProcessor {
+class SpeechCapture extends AudioWorkletProcessor {
   constructor() {
     super();
     this.samples = new Float32Array(Math.round(sampleRate / 10));
@@ -27,4 +27,4 @@ class MandarinCapture extends AudioWorkletProcessor {
   }
 }
 
-registerProcessor("mandarin-capture", MandarinCapture);
+registerProcessor("speech-capture", SpeechCapture);

@@ -1,108 +1,137 @@
-const maxRecordingMs = 15000;
-const sampleRate = 16000;
+import captureModule from "./speechCapture.worklet.js?url&no-inline";
 
-export function canRecordBrowserSpeech() {
-  return Boolean(globalThis.navigator?.mediaDevices?.getUserMedia &&
-    globalThis.MediaRecorder && globalThis.OfflineAudioContext && globalThis.Worker && globalThis.WebAssembly);
+export function canStreamBrowserSpeech() {
+  return Boolean(globalThis.navigator?.mediaDevices?.getUserMedia && globalThis.AudioContext &&
+    globalThis.AudioWorkletNode && globalThis.Worker && globalThis.WebAssembly);
 }
 
-export function recordBrowserSpeech(signal, onStart) {
-  let recorder;
-  let stop = () => {};
-  const audio = new Promise((resolve, reject) => {
-    let stream;
-    let timer;
-    let finished = false;
-    const chunks = [];
-
-    function finish(error, blob) {
-      if (finished) return;
-      finished = true;
-      clearTimeout(timer);
-      signal.removeEventListener("abort", abort);
-      if (recorder) {
-        recorder.onstop = null;
-        recorder.onerror = null;
-        recorder.ondataavailable = null;
-        if (recorder.state !== "inactive") recorder.stop();
-      }
-      stream?.getTracks().forEach((track) => track.stop());
-      if (error) reject(error);
-      else resolve(blob);
-    }
-
-    function abort() {
-      finish(signal.reason);
-    }
-
-    stop = () => {
-      if (!recorder) finish(new DOMException("Recording cancelled.", "AbortError"));
-      else if (recorder.state === "recording") recorder.stop();
-    };
-
-    signal.throwIfAborted();
-    signal.addEventListener("abort", abort, { once: true });
-    navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } }).then((input) => {
-      stream = input;
-      if (finished) {
-        stream.getTracks().forEach((track) => track.stop());
-        return;
-      }
-      recorder = new MediaRecorder(stream);
-      recorder.ondataavailable = ({ data }) => {
-        if (data.size) chunks.push(data);
-      };
-      recorder.onerror = () => finish(new Error("The microphone stopped recording. Try again."));
-      recorder.onstop = () => finish(null, new Blob(chunks, { type: recorder.mimeType }));
-      recorder.start();
-      timer = setTimeout(stop, maxRecordingMs);
-      onStart();
-    }).catch(finish);
-  });
-  return { stop: () => stop(), audio };
+export function createBrowserSpeechWorker(kind) {
+  return kind === "mandarin"
+    ? new Worker(new URL("./mandarinSpeech.worker.js", import.meta.url), { type: "module" })
+    : new Worker(new URL("./browserSpeech.worker.js", import.meta.url), { type: "module" });
 }
 
-export async function prepareSpeechAudio(blob) {
-  if (!blob.size) return null;
-  const decoder = new OfflineAudioContext(1, 1, sampleRate);
-  const decoded = await decoder.decodeAudioData(await blob.arrayBuffer());
-  let samples = decoded.getChannelData(0);
-  if (decoded.numberOfChannels > 1) {
-    const mono = new OfflineAudioContext(1, decoded.length, sampleRate);
-    const source = mono.createBufferSource();
-    source.buffer = decoded;
-    source.connect(mono.destination);
-    source.start();
-    samples = (await mono.startRendering()).getChannelData(0);
+export function streamBrowserSpeech(worker, language, { onPhase, onText, onDone, onError }) {
+  const id = crypto.randomUUID();
+  const context = new AudioContext();
+  let stream;
+  let source;
+  let capture;
+  let timer;
+  let closed = false;
+  let audioReleased = false;
+  let stopping = false;
+  let flushed = false;
+
+  function releaseAudio() {
+    if (audioReleased) return;
+    audioReleased = true;
+    source?.disconnect();
+    capture?.disconnect();
+    capture?.port.close();
+    stream?.getTracks().forEach((track) => track.stop());
+    if (context.state !== "closed") void context.close().catch(() => {});
   }
-  return samples.some((sample) => Math.abs(sample) >= 0.002) ? samples.slice() : null;
-}
 
-export function transcribeBrowserSpeech(samples, language, signal, onTranscribing) {
-  return new Promise((resolve, reject) => {
-    signal.throwIfAborted();
-    const worker = new Worker(new URL("./browserSpeech.worker.js", import.meta.url), { type: "module" });
-    const timer = setTimeout(() => finish(new Error("Speech recognition timed out. Try again.")), 120000);
+  function close() {
+    closed = true;
+    clearTimeout(timer);
+    worker.removeEventListener("message", receive);
+    worker.removeEventListener("error", workerError);
+    releaseAudio();
+  }
 
-    function finish(error, text) {
+  function fail(error) {
+    if (closed) return;
+    close();
+    worker.postMessage({ id, type: "cancel" });
+    onError(error);
+  }
+
+  function workerError() {
+    fail(new Error("Couldn’t load live speech recognition. Try the microphone again."));
+  }
+
+  function flush() {
+    if (closed || flushed) return;
+    flushed = true;
+    clearTimeout(timer);
+    releaseAudio();
+    worker.postMessage({ id, type: "stop", sampleRate: context.sampleRate });
+    timer = setTimeout(() => fail(new Error("Finishing speech recognition timed out. Try again.")), 30000);
+  }
+
+  function stop() {
+    if (closed || stopping) return;
+    stopping = true;
+    if (!capture) {
+      close();
+      worker.postMessage({ id, type: "cancel" });
+      onDone(false);
+      return;
+    }
+    clearTimeout(timer);
+    onPhase("finishing");
+    source.disconnect();
+    capture.port.postMessage("flush");
+    timer = setTimeout(flush, 250);
+  }
+
+  function receive({ data }) {
+    if (closed || data.id !== id) return;
+    if (data.type === "ready") {
       clearTimeout(timer);
-      signal.removeEventListener("abort", abort);
-      worker.terminate();
-      if (error) reject(error);
-      else resolve(text);
+      try {
+        capture = new AudioWorkletNode(context, "speech-capture", { channelCount: 1, channelCountMode: "explicit" });
+        capture.port.onmessage = ({ data: samples }) => {
+          if (samples === "flushed") flush();
+          else if (!closed) worker.postMessage({ id, type: "audio", samples, sampleRate: context.sampleRate }, [samples.buffer]);
+        };
+        capture.onprocessorerror = () => fail(new Error("The microphone stopped recording. Try again."));
+        source = context.createMediaStreamSource(stream);
+        source.connect(capture);
+        capture.connect(context.destination);
+        onPhase("live");
+        timer = setTimeout(stop, 60000);
+      } catch (error) {
+        fail(error);
+      }
+    } else if (data.type === "text") {
+      onText(data.text, data.final);
+    } else if (data.type === "done") {
+      close();
+      onDone(true);
+    } else if (data.type === "error") {
+      workerError();
     }
+  }
 
-    function abort() {
-      finish(signal.reason);
-    }
+  onPhase("permission");
+  worker.addEventListener("message", receive);
+  worker.addEventListener("error", workerError);
+  const microphone = (async () => {
+    const input = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
+    if (closed) input.getTracks().forEach((track) => track.stop());
+    else stream = input;
+  })();
+  void Promise.all([microphone, context.resume()]).then(async () => {
+    if (closed) return;
+    onPhase("loading");
+    stream.getAudioTracks().forEach((track) => track.addEventListener("ended", () => {
+      fail(new Error("The microphone disconnected. Try again."));
+    }, { once: true }));
+    await context.audioWorklet.addModule(captureModule);
+    if (closed) return;
+    timer = setTimeout(workerError, 120000);
+    worker.postMessage({ id, type: "start", language });
+  }).catch(fail);
 
-    signal.addEventListener("abort", abort, { once: true });
-    worker.onmessage = ({ data }) => {
-      if (data.status === "transcribing") onTranscribing();
-      else if (data.status === "success") finish(null, data.text);
-      else finish(new Error("Couldn’t recognize speech on this device. Try again."));
-    };
-    worker.onerror = () => finish(new Error("Couldn’t load browser speech recognition. Try again."));
-    worker.postMessage({ samples, language }, [samples.buffer]);
-  });
+  return {
+    stop,
+    abort() {
+      if (closed) return;
+      close();
+      worker.postMessage({ id, type: "cancel" });
+    },
+  };
 }

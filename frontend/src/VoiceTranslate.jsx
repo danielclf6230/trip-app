@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { canRecordBrowserSpeech, prepareSpeechAudio, recordBrowserSpeech, transcribeBrowserSpeech } from "./browserSpeech";
-import { canStreamMandarin, createMandarinWorker, streamMandarin } from "./mandarinSpeech";
+import { canStreamBrowserSpeech, createBrowserSpeechWorker, streamBrowserSpeech } from "./browserSpeech";
 import { translationLanguages } from "./ocr";
 import TranslateIcon from "./TranslateIcon";
 import { useVoiceTranslation } from "./useVoiceTranslation";
@@ -39,12 +38,9 @@ const microphoneErrors = {
 };
 const localSpeechStatus = {
   permission: "Waiting for microphone access…",
-  recording: "Recording… Tap stop when you’re done.",
-  loading: "Loading the speech model…",
-  loadingMandarin: "Loading Mandarin recognition… Wait for Listening before speaking.",
+  loading: "Loading speech recognition… Wait for Listening before speaking.",
   live: "Listening…",
   finishing: "Finishing the transcript…",
-  transcribing: "Recognizing speech on your device…",
 };
 
 export default function VoiceTranslate({ tripId, destinationLanguage, service }) {
@@ -57,16 +53,14 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState("");
   const recognition = useRef(null);
-  const mandarinWorker = useRef(null);
+  const browserWorker = useRef(null);
   const sourceField = useRef(null);
   const speech = useRef(null);
   const ready = Boolean(service?.configured);
   const { result, translating, translationError } = useVoiceTranslation({ tripId, from, to, source, listening, ready });
   const Recognition = globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition;
-  const useLocalSpeech = !isTauri() && canRecordBrowserSpeech();
-  const useMandarin = !isTauri() && from.startsWith("zh-") && canStreamMandarin();
-  const microphoneAvailable = nativeSpeech !== false || Boolean(Recognition) || useLocalSpeech || useMandarin;
-  const processingSpeech = localPhase === "loading" || localPhase === "loadingMandarin" || localPhase === "transcribing";
+  const useBrowserStreaming = !isTauri() && canStreamBrowserSpeech();
+  const microphoneAvailable = nativeSpeech !== false || Boolean(Recognition) || useBrowserStreaming;
 
   useEffect(() => {
     const field = sourceField.current;
@@ -87,8 +81,8 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
       const session = recognition.current;
       recognition.current = null;
       session?.abort();
-      mandarinWorker.current?.terminate();
-      mandarinWorker.current = null;
+      browserWorker.current?.worker.terminate();
+      browserWorker.current = null;
       if (speech.current) {
         speech.current = null;
         globalThis.speechSynthesis?.cancel();
@@ -110,7 +104,7 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
     setSource("");
   }
 
-  function listenInMandarin() {
+  function listenInBrowser() {
     resetInput();
     let finalized = "";
     let heardSpeech = false;
@@ -122,8 +116,13 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
       setLocalPhase("");
     }
     try {
-      mandarinWorker.current ??= createMandarinWorker();
-      session = streamMandarin(mandarinWorker.current, from, {
+      const kind = from.startsWith("zh-") ? "mandarin" : "multilingual";
+      if (browserWorker.current?.kind !== kind) {
+        browserWorker.current?.worker.terminate();
+        browserWorker.current = null;
+        browserWorker.current = { kind, worker: createBrowserSpeechWorker(kind) };
+      }
+      session = streamBrowserSpeech(browserWorker.current.worker, from, {
         onPhase: setLocalPhase,
         onText(text, final) {
           if (recognition.current !== session) return;
@@ -140,8 +139,8 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
         onError(error) {
           setError(microphoneErrors[error.name] ?? error.message);
           if (error.name !== "NotAllowedError" && error.name !== "NotFoundError") {
-            mandarinWorker.current?.terminate();
-            mandarinWorker.current = null;
+            browserWorker.current?.worker.terminate();
+            browserWorker.current = null;
           }
           end();
         },
@@ -154,55 +153,13 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
     }
   }
 
-  async function listenLocally() {
-    resetInput();
-    const controller = new AbortController();
-    const { signal } = controller;
-    setListening(true);
-    setLocalPhase("permission");
-    const recording = recordBrowserSpeech(signal, () => setLocalPhase("recording"));
-    let processing = false;
-    const session = {
-      stop: () => processing ? controller.abort() : recording.stop(),
-      abort: () => controller.abort(),
-    };
-    recognition.current = session;
-    try {
-      const audio = await recording.audio;
-      if (recognition.current !== session) return;
-      processing = true;
-      setLocalPhase("loading");
-      const samples = await prepareSpeechAudio(audio);
-      signal.throwIfAborted();
-      if (!samples) throw new Error(recognitionErrors["no-speech"]);
-      const transcript = await transcribeBrowserSpeech(samples, from.split("-")[0], signal, () => setLocalPhase("transcribing"));
-      if (recognition.current !== session) return;
-      const text = transcript.trim().slice(0, maxLength);
-      if (!text) throw new Error(recognitionErrors["no-speech"]);
-      setSource(text);
-    } catch (failure) {
-      if (recognition.current !== session || failure.name === "AbortError") return;
-      setError(microphoneErrors[failure.name] ?? failure.message ?? "Couldn’t recognize speech. Try again.");
-    } finally {
-      if (recognition.current === session) {
-        recognition.current = null;
-        setListening(false);
-        setLocalPhase("");
-      }
-    }
-  }
-
   function toggleListening() {
     if (recognition.current) {
       recognition.current.stop();
       return;
     }
-    if (useMandarin) {
-      listenInMandarin();
-      return;
-    }
-    if (useLocalSpeech) {
-      void listenLocally();
+    if (useBrowserStreaming) {
+      listenInBrowser();
       return;
     }
     resetInput();
@@ -297,7 +254,7 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
     synth.speak(utterance);
   }
 
-  const microphoneLabel = processingSpeech ? "Cancel speech recognition" : listening ? "Stop listening" : "Start speaking";
+  const microphoneLabel = localPhase === "loading" ? "Cancel speech recognition" : listening ? "Stop listening" : "Start speaking";
   const playbackLabel = playing ? "Playing translation" : "Play translation";
   return <section className="translate-card voice-translate" aria-labelledby="voice-heading">
     <h3 id="voice-heading">Voice translation</h3>
