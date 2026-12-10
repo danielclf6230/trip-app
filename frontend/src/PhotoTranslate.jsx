@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { scanTranslationPhoto, translateLines, translationStatus } from "./api";
-import { createOcrWorker, defaultOcrLanguage, fileCanvas, recognizeImage, translationLanguages } from "./ocr";
+import { createOcrWorker, defaultOcrLanguage, fileCanvas, imageCanvas, recognizeImage, translationLanguages } from "./ocr";
 import { cleanChineseTranslation, latinOnlyLine, lineRegion, normalizeOcrText, withoutPrice } from "./translationFrame";
 import VoiceTranslate from "./VoiceTranslate";
 import TranslateIcon from "./TranslateIcon";
 import TripSectionTitle from "./TripSectionTitle";
+import { useCamera } from "./useCamera";
 
 const unreadableTranslations = {
   "zh-Hant": "未能翻譯",
@@ -111,6 +112,8 @@ export default function PhotoTranslate({ trip, tripId }) {
   const photoDialog = useRef(null);
   const lineDialog = useRef(null);
   const attempt = useRef(null);
+  const { video, camera, cameraError, start: startCamera, stop: stopCamera } = useCamera();
+  const cameraOpen = camera !== "off";
 
   useEffect(() => {
     let alive = true;
@@ -218,9 +221,37 @@ export default function PhotoTranslate({ trip, tripId }) {
     const photo = event.target.files?.[0];
     event.target.value = "";
     if (!photo) return;
+    scanSelectedPhoto(photo);
+  }
+
+  function scanSelectedPhoto(photo) {
+    stopCamera();
     setImage(null);
     setFile(photo);
     void scan(photo);
+  }
+
+  function takePhoto() {
+    try {
+      const canvas = imageCanvas(video.current, 2400);
+      const capture = new AbortController();
+      attempt.current?.abort();
+      attempt.current = capture;
+      setBusy(true);
+      stopCamera();
+      canvas.toBlob((blob) => {
+        if (capture.signal.aborted) return;
+        if (blob) {
+          scanSelectedPhoto(new File([blob], "camera-photo.jpg", { type: "image/jpeg" }));
+        } else {
+          setBusy(false);
+          setError("Couldn’t take a photo. Open the camera and try again.");
+        }
+      }, "image/jpeg", 0.92);
+    } catch (failure) {
+      setBusy(false);
+      setError(failure.message);
+    }
   }
 
   function changeLanguage(setLanguage, value) {
@@ -229,6 +260,7 @@ export default function PhotoTranslate({ trip, tripId }) {
   }
 
   const selected = lines[activeLine];
+  const cameraLabel = cameraOpen ? "Close camera" : "Open camera";
   return <section className="trip-translate" aria-labelledby="translate-heading">
     <TripSectionTitle tab="translate" id="translate-heading" title="Translate"
       text="Translate a conversation or read text in a photo." />
@@ -248,6 +280,11 @@ export default function PhotoTranslate({ trip, tripId }) {
         </label>
       </div>
       <div className="translate-upload">
+        <button type="button" className="outline-btn translate-icon-button" aria-label={cameraLabel} title={cameraLabel}
+          aria-expanded={cameraOpen} aria-controls="translate-camera" disabled={busy}
+          onClick={() => cameraOpen ? stopCamera() : void startCamera()}>
+          <TranslateIcon name={cameraOpen ? "stop" : "camera"} />
+        </button>
         <label className="primary-btn trip-file-button translate-icon-button">
           <TranslateIcon name="photo" />
           <input type="file" accept="image/*" aria-label={file ? "Choose another photo" : "Choose photo"}
@@ -262,6 +299,13 @@ export default function PhotoTranslate({ trip, tripId }) {
           View translated photo
         </button>}
       </div>
+      <div id="translate-camera" className="translate-camera" hidden={!cameraOpen}>
+        <video ref={video} muted playsInline aria-label="Photo translation camera preview" />
+        {camera === "starting"
+          ? <p className="translate-status" role="status">Waiting for camera access…</p>
+          : <button type="button" className="primary-btn" disabled={busy || service === null} onClick={takePhoto}>Take photo</button>}
+      </div>
+      {cameraError && !cameraOpen && <p className="translate-status" role="alert">{cameraError}</p>}
       {service?.cloudOcr && <p className="translate-status">Photos are sent to Google to read and translate the text.</p>}
       {(status || error) && <p className="translate-status" role={error ? "alert" : "status"}>{error || status}</p>}
     </section>

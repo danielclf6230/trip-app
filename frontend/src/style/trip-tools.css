@@ -288,14 +288,16 @@ html.trip-is-loading,
 }
 
 .receipt-viewer img,
-.trip-receipt-camera video {
+.trip-receipt-camera video,
+.translate-camera video {
   display: block;
   max-width: 100%;
   max-height: 50vh;
   margin: 0 0 12px;
 }
 
-.trip-receipt-camera {
+.trip-receipt-camera,
+.translate-camera {
   margin-top: 16px;
 }
 

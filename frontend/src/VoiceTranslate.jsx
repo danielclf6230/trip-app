@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { translateLines } from "./api";
+import { canRecordBrowserSpeech, prepareSpeechAudio, recordBrowserSpeech, transcribeBrowserSpeech } from "./browserSpeech";
 import { translationLanguages } from "./ocr";
 import TranslateIcon from "./TranslateIcon";
 
@@ -30,6 +31,17 @@ const recognitionErrors = {
   network: "The browser’s speech service couldn’t connect. Try again or use keyboard dictation.",
 };
 let nextSpeechSession = Date.now() * 1000;
+const microphoneErrors = {
+  NotAllowedError: "Microphone access was blocked. Allow it in this site’s browser settings and tap the microphone again.",
+  NotFoundError: recognitionErrors["audio-capture"],
+  NotReadableError: "Couldn’t access the microphone. Close other apps using it and try again.",
+};
+const localSpeechStatus = {
+  permission: "Waiting for microphone access…",
+  recording: "Recording… Tap stop when you’re done.",
+  loading: "Loading the speech model… The first download may take a moment.",
+  transcribing: "Recognizing speech on your device…",
+};
 
 export default function VoiceTranslate({ tripId, destinationLanguage, service }) {
   const [from, setFrom] = useState(destinationLanguage === "en" ? "zh-Hant" : "en");
@@ -38,6 +50,7 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
   const [result, setResult] = useState("");
   const [listening, setListening] = useState(false);
   const [nativeSpeech, setNativeSpeech] = useState(() => isTauri() ? null : false);
+  const [localPhase, setLocalPhase] = useState("");
   const [translating, setTranslating] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState("");
@@ -46,7 +59,9 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
   const pending = useRef(null);
   const speech = useRef(null);
   const Recognition = globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition;
-  const keyboardOnly = nativeSpeech === false && !Recognition;
+  const useLocalSpeech = !isTauri() && canRecordBrowserSpeech();
+  const keyboardOnly = nativeSpeech === false && !Recognition && !useLocalSpeech;
+  const processingSpeech = localPhase === "loading" || localPhase === "transcribing";
 
   useEffect(() => {
     let active = true;
@@ -108,9 +123,52 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
     }
   }
 
+  async function listenLocally() {
+    clearTranslation();
+    const controller = new AbortController();
+    const { signal } = controller;
+    setListening(true);
+    setLocalPhase("permission");
+    const recording = recordBrowserSpeech(signal, () => setLocalPhase("recording"));
+    let processing = false;
+    const session = {
+      stop: () => processing ? controller.abort() : recording.stop(),
+      abort: () => controller.abort(),
+    };
+    recognition.current = session;
+    try {
+      const audio = await recording.audio;
+      if (recognition.current !== session) return;
+      processing = true;
+      setLocalPhase("loading");
+      const samples = await prepareSpeechAudio(audio);
+      signal.throwIfAborted();
+      if (!samples) throw new Error(recognitionErrors["no-speech"]);
+      const transcript = await transcribeBrowserSpeech(samples, from.split("-")[0], signal, () => setLocalPhase("transcribing"));
+      if (recognition.current !== session) return;
+      const text = transcript.trim().slice(0, maxLength);
+      if (!text) throw new Error(recognitionErrors["no-speech"]);
+      setSource(text);
+      void translate(text);
+    } catch (failure) {
+      if (recognition.current !== session || failure.name === "AbortError") return;
+      setError(microphoneErrors[failure.name] ?? failure.message ?? "Couldn’t recognize speech. Try again.");
+    } finally {
+      if (recognition.current === session) {
+        recognition.current = null;
+        setListening(false);
+        setLocalPhase("");
+      }
+    }
+  }
+
   function toggleListening() {
     if (recognition.current) {
       recognition.current.stop();
+      return;
+    }
+    if (useLocalSpeech) {
+      void listenLocally();
       return;
     }
     setError("");
@@ -217,7 +275,7 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
   }
 
   const ready = Boolean(service?.configured);
-  const microphoneLabel = listening ? "Stop listening" : "Start speaking";
+  const microphoneLabel = processingSpeech ? "Cancel speech recognition" : listening ? "Stop listening" : "Start speaking";
   const playbackLabel = playing ? "Playing translation" : "Play translation";
   return <section className="translate-card voice-translate" aria-labelledby="voice-heading">
     <h3 id="voice-heading">Voice translation</h3>
@@ -261,8 +319,9 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
         <TranslateIcon name="keyboard" />
       </button>
       <span className="translate-status" role="status">
-        {listening ? "Listening…" : translating ? "Translating…" : keyboardOnly
-          ? "Use your keyboard’s microphone to dictate into Original." : ""}
+        {localSpeechStatus[localPhase] || (listening ? "Listening…" : translating ? "Translating…" : keyboardOnly
+          ? "Use your keyboard’s microphone to dictate into Original." : useLocalSpeech && !error && !result
+            ? "Tap the microphone to record and recognize speech on your device." : "")}
       </span>
     </div>
     <div className="voice-fields">

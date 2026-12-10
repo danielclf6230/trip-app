@@ -13,11 +13,11 @@ export function useCamera() {
     stream.current = null;
     if (video.current) video.current.srcObject = null;
     setCamera("off");
+    setCameraError("");
   }, []);
 
   const start = useCallback(async () => {
     stop();
-    setCameraError("");
     const attempt = requestId.current;
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error("Camera access is unavailable on this device. You can choose a photo instead.");
@@ -43,7 +43,7 @@ export function useCamera() {
       if (requestId.current !== attempt) return false;
       stop();
       setCameraError(error.name === "NotAllowedError"
-        ? "Camera permission was denied. Allow camera access or choose a photo."
+        ? "Camera access was blocked. Allow it in this site’s browser settings or choose a photo."
         : error.name === "NotFoundError" ? "No camera was found. Choose a photo instead." : error.message);
       return false;
     }
