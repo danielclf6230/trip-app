@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { canStreamBrowserSpeech, createBrowserSpeechWorker, streamBrowserSpeech } from "./browserSpeech";
 import { translationLanguages } from "./ocr";
+import { createStableSpeech } from "./stableSpeech";
 import TranslateIcon from "./TranslateIcon";
 import { useVoiceTranslation } from "./useVoiceTranslation";
 
 const speechLocales = {
+  yue: "zh-HK",
   en: "en-US",
   ja: "ja-JP",
   "zh-Hant": "zh-TW",
@@ -20,6 +22,11 @@ const speechLocales = {
   th: "th-TH",
   id: "id-ID",
   ar: "ar-SA",
+};
+const voiceLanguages = [{ code: "yue", label: "Cantonese (廣東話)" }, ...translationLanguages];
+const spokenLabels = {
+  "zh-Hant": "Mandarin (繁體)",
+  "zh-Hans": "Mandarin (简体)",
 };
 const maxLength = 300;
 const recognitionErrors = {
@@ -39,12 +46,16 @@ const microphoneErrors = {
 const localSpeechStatus = {
   permission: "Waiting for microphone access…",
   loading: "Loading speech recognition… Wait for Listening before speaking.",
-  live: "Listening…",
+  live: "Listening… Tap stop to translate.",
   finishing: "Finishing the transcript…",
+};
+const modelLoadingStatus = {
+  yue: "Loading Cantonese recognition… The first download is about 240 MB.",
+  ja: "Loading Japanese recognition… The first download is about 170 MB.",
 };
 
 export default function VoiceTranslate({ tripId, destinationLanguage, service }) {
-  const [from, setFrom] = useState("zh-Hant");
+  const [from, setFrom] = useState("yue");
   const [to, setTo] = useState(destinationLanguage === "zh-Hant" ? "en" : destinationLanguage);
   const [source, setSource] = useState("");
   const [listening, setListening] = useState(false);
@@ -106,7 +117,7 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
 
   function listenInBrowser() {
     resetInput();
-    let finalized = "";
+    const stableSpeech = createStableSpeech(speechLocales[from], maxLength);
     let heardSpeech = false;
     let session;
     function end() {
@@ -116,7 +127,7 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
       setLocalPhase("");
     }
     try {
-      const kind = from.startsWith("zh-") ? "mandarin" : "multilingual";
+      const kind = from === "yue" ? "cantonese" : from.startsWith("zh-") ? "mandarin" : from === "ja" ? "japanese" : "multilingual";
       if (browserWorker.current?.kind !== kind) {
         browserWorker.current?.worker.terminate();
         browserWorker.current = null;
@@ -126,9 +137,8 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
         onPhase: setLocalPhase,
         onText(text, final) {
           if (recognition.current !== session) return;
-          const transcript = [finalized, text].filter(Boolean).join(" ").slice(0, maxLength);
-          heardSpeech = Boolean(transcript);
-          if (final) finalized = transcript;
+          const transcript = stableSpeech(text, final);
+          heardSpeech = true;
           setSource(transcript);
           if (transcript.length === maxLength) session.stop();
         },
@@ -166,19 +176,38 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
     if (nativeSpeech) {
       const id = ++nextSpeechSession;
       const finish = (cancel) => invoke("finish_native_speech", { id, cancel }).catch(() => {});
-      const session = { stop: () => finish(false), abort: () => finish(true) };
+      let stopped = false;
+      let finished = false;
+      const session = {
+        stop() {
+          if (stopped) return;
+          stopped = true;
+          if (finished) end();
+          else {
+            setLocalPhase("finishing");
+            void finish(false);
+          }
+        },
+        abort: () => finish(true),
+      };
+      function end() {
+        if (recognition.current !== session) return;
+        recognition.current = null;
+        setListening(false);
+        setLocalPhase("");
+      }
       recognition.current = session;
       setListening(true);
       invoke("recognize_native_speech", { id, locale: speechLocales[from] }).then((transcript) => {
         if (recognition.current !== session) return;
         const text = transcript.trim().slice(0, maxLength);
         if (text) setSource(text);
+        finished = true;
+        if (stopped) end();
       }).catch((failure) => {
-        if (recognition.current === session) setError(failure?.message || String(failure));
-      }).finally(() => {
         if (recognition.current !== session) return;
-        recognition.current = null;
-        setListening(false);
+        setError(failure?.message || String(failure));
+        end();
       });
       return;
     }
@@ -188,13 +217,14 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
       session.lang = speechLocales[from];
       session.interimResults = true;
       session.continuous = false;
+      const stableSpeech = createStableSpeech(speechLocales[from], maxLength);
       let lastHeard = "";
       session.onresult = ({ results }) => {
         if (recognition.current !== session) return;
         const entries = Array.from(results);
         const text = entries.map((entry) => entry[0].transcript.trim()).join(" ").slice(0, maxLength);
         lastHeard = text;
-        setSource(text);
+        setSource(entries.every((entry) => entry.isFinal) ? text : stableSpeech(text, false));
       };
       session.onerror = ({ error: code }) => {
         if (recognition.current !== session) return;
@@ -206,7 +236,8 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
         if (recognition.current !== session) return;
         recognition.current = null;
         setListening(false);
-        if (!lastHeard) setError(recognitionErrors["no-speech"]);
+        if (lastHeard) setSource(lastHeard);
+        else setError(recognitionErrors["no-speech"]);
       };
       session.start();
       setListening(true);
@@ -226,7 +257,7 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
     const locale = speechLocales[to];
     const normalize = (language) => language.toLowerCase().replaceAll("_", "-");
     const voices = synth.getVoices();
-    const primary = locale.split("-")[0].toLowerCase();
+    const primary = to === "yue" ? "yue" : locale.split("-")[0].toLowerCase();
     const voice = voices.find((item) => normalize(item.lang) === normalize(locale)) ??
       voices.find((item) => primary !== "zh" && normalize(item.lang).split("-")[0] === primary);
     if (voices.length && !voice) {
@@ -264,7 +295,7 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
           setFrom(event.target.value);
           resetInput();
         }}>
-          {translationLanguages.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
+          {voiceLanguages.map(({ code, label }) => <option key={code} value={code}>{spokenLabels[code] ?? label}</option>)}
         </select>
       </label>
       <button type="button" className="outline-btn voice-swap" aria-label="Swap languages" title="Swap languages"
@@ -281,7 +312,7 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
           setTo(event.target.value);
           resetPlayback();
         }}>
-          {translationLanguages.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
+          {voiceLanguages.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
         </select>
       </label>
     </div>
@@ -292,7 +323,8 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
         <TranslateIcon name={listening ? "stop" : "microphone"} />
       </button>}
       <span className="translate-status" role="status">
-        {localSpeechStatus[localPhase] || (listening ? "Listening…" : translating ? "Translating…" :
+        {(localPhase === "loading" && modelLoadingStatus[from]) || localSpeechStatus[localPhase] ||
+          (listening ? localSpeechStatus.live : translating ? "Translating…" :
           !microphoneAvailable ? "Microphone access is unavailable in this browser." : "")}
       </span>
     </div>

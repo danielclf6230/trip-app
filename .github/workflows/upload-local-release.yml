@@ -1,0 +1,64 @@
+name: Upload locally signed Android and Mac releases
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_id:
+        description: "GitHub draft release ID containing the locally signed builds"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: local-release-upload
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      AWS_REGION: us-east-2
+      S3_BUCKET: trip-tools-daniel-2026
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download and verify artifacts from the matching draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ inputs.release_id }}
+        run: |
+          [[ "$RELEASE_ID" =~ ^[0-9]+$ ]]
+          version=$(jq -er '.version | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))' frontend/src-tauri/tauri.conf.json)
+          release=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID")
+          jq -e --arg tag "trip-tools-$version-staging" --arg sha "$GITHUB_SHA" \
+            '.draft and .tag_name == $tag and .target_commitish == $sha' <<< "$release" >/dev/null
+          mkdir -p "$RUNNER_TEMP/local-release"
+          cd "$RUNNER_TEMP/local-release"
+          for name in Trip-Tools.apk Trip-Tools.app.tar.gz Trip-Tools.app.tar.gz.sig Trip-Tools.dmg SHA256SUMS; do
+            id=$(jq -er --arg name "$name" '.assets[] | select(.name == $name and .state == "uploaded") | .id' <<< "$release")
+            gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "$name"
+            test -s "$name"
+          done
+          for name in Trip-Tools.apk Trip-Tools.app.tar.gz Trip-Tools.app.tar.gz.sig Trip-Tools.dmg; do
+            grep -Fqx -- "$(sha256sum "$name")" SHA256SUMS
+          done
+
+      - name: Upload and verify private S3 objects
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.RELEASE_AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.RELEASE_AWS_SECRET_ACCESS_KEY }}
+        run: |
+          version=$(jq -er '.version' frontend/src-tauri/tauri.conf.json)
+          cd "$RUNNER_TEMP/local-release"
+          for name in Trip-Tools.apk Trip-Tools.app.tar.gz Trip-Tools.dmg; do
+            object="s3://$S3_BUCKET/releases/$version/$name"
+            aws s3 cp "$name" "$object" --only-show-errors
+            expected=$(sha256sum "$name" | cut -d' ' -f1)
+            actual=$(aws s3 cp "$object" - --only-show-errors | sha256sum | cut -d' ' -f1)
+            [[ "$actual" == "$expected" ]]
+            echo "Verified $name in private release storage."
+          done

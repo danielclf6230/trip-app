@@ -8,12 +8,13 @@ export function useVoiceTranslation({ tripId, from, to, source, listening, ready
   const [result, setResult] = useState("");
   const [translating, setTranslating] = useState(false);
   const [translationError, setTranslationError] = useState("");
-  const latest = useRef({ text: "", listening: false });
+  const latest = useRef({ text: "", listening: false, delay: typingDelay });
   const scheduleCurrent = useRef(null);
   const lastStarted = useRef(-Infinity);
 
   useEffect(() => {
-    latest.current = { text: source.trim(), listening };
+    const delay = latest.current.listening && !listening ? 0 : typingDelay;
+    latest.current = { text: source.trim(), listening, delay };
     scheduleCurrent.current?.();
   }, [source, listening]);
 
@@ -27,8 +28,8 @@ export function useVoiceTranslation({ tripId, from, to, source, listening, ready
 
     async function translate() {
       timer = undefined;
-      const { text } = latest.current;
-      if (!text || text === requested) return;
+      const { text, listening: live } = latest.current;
+      if (live || !text || text === requested) return;
       requested = text;
       const controller = new AbortController();
       pending = controller;
@@ -37,9 +38,11 @@ export function useVoiceTranslation({ tripId, from, to, source, listening, ready
       setTranslationError("");
       try {
         const { lines } = await translateLines(tripId, from, to, [text], controller.signal);
-        if (pending === controller) setResult(lines[0]);
+        if (pending === controller && latest.current.text === text) setResult(lines[0]);
       } catch (error) {
-        if (pending === controller) setTranslationError(error.message || "Couldn’t translate. Try again.");
+        if (pending === controller && latest.current.text === text) {
+          setTranslationError(error.message || "Couldn’t translate. Try again.");
+        }
       } finally {
         if (pending === controller) {
           pending = null;
@@ -50,8 +53,8 @@ export function useVoiceTranslation({ tripId, from, to, source, listening, ready
     }
 
     function schedule() {
-      const { text, listening: live } = latest.current;
-      if (!text) {
+      const { text, listening: live, delay } = latest.current;
+      if (live || !text) {
         clearTimeout(timer);
         timer = undefined;
         pending?.abort();
@@ -62,11 +65,11 @@ export function useVoiceTranslation({ tripId, from, to, source, listening, ready
         setTranslationError("");
       } else if (from === to) {
         setResult(text);
-      } else if (ready && !pending && (timer === undefined || !live)) {
+      } else if (ready && !pending) {
         clearTimeout(timer);
         timer = undefined;
         if (requested !== text) {
-          const wait = Math.max(requestInterval - (performance.now() - lastStarted.current), live ? 0 : typingDelay);
+          const wait = Math.max(requestInterval - (performance.now() - lastStarted.current), delay);
           timer = setTimeout(translate, wait);
         }
       }

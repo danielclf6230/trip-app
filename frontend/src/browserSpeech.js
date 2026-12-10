@@ -6,8 +6,8 @@ export function canStreamBrowserSpeech() {
 }
 
 export function createBrowserSpeechWorker(kind) {
-  return kind === "mandarin"
-    ? new Worker(new URL("./mandarinSpeech.worker.js", import.meta.url), { type: "module" })
+  return kind === "mandarin" || kind === "cantonese"
+    ? new Worker(new URL("./chineseSpeech.worker.js", import.meta.url), { type: "module" })
     : new Worker(new URL("./browserSpeech.worker.js", import.meta.url), { type: "module" });
 }
 

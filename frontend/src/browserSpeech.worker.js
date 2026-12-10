@@ -11,18 +11,22 @@ const minSpeech = rate * 0.25;
 const firstPreview = rate * 0.7;
 const updateInterval = rate;
 const pauseLength = rate * 0.65;
+const japanesePauseLength = rate * 0.24;
+const japaneseFrameSize = rate * 0.02;
 const maxSegment = rate * 16;
 
 let model;
 let session;
 let decoding = false;
 
-function loadModel() {
-  model ??= pipeline("automatic-speech-recognition", "Xenova/whisper-base", {
-    revision: "64da57285918e20ea79ea5c88eed7197933abaa8",
-    device: "wasm",
-    dtype: "q8",
-  }).catch((error) => {
+function loadModel(language) {
+  model ??= (language === "ja"
+    ? import("./japaneseSpeechModel").then(({ loadJapaneseSpeechModel }) => loadJapaneseSpeechModel())
+    : pipeline("automatic-speech-recognition", "Xenova/whisper-base", {
+      revision: "64da57285918e20ea79ea5c88eed7197933abaa8",
+      device: "wasm",
+      dtype: "q8",
+    })).catch((error) => {
     model = null;
     throw error;
   });
@@ -63,13 +67,13 @@ function finishSegment(current) {
   if (active && active.voiced >= minSpeech) current.finals.push(active);
 }
 
-function addAudio(current, samples) {
+function addFrame(current, samples, preRollFrames) {
   if (!samples.length) return;
   const voiced = hasSpeech(samples);
   if (!current.active) {
     if (!voiced) {
       current.preRoll.push(samples);
-      if (current.preRoll.length > 2) current.preRoll.shift();
+      if (current.preRoll.length > preRollFrames) current.preRoll.shift();
       return;
     }
     current.active = {
@@ -87,7 +91,18 @@ function addAudio(current, samples) {
   segment.length += samples.length;
   if (voiced) segment.voiced += samples.length;
   segment.trailing = voiced ? 0 : segment.trailing + samples.length;
-  if (segment.trailing >= pauseLength || segment.length >= maxSegment) finishSegment(current);
+  const silence = current.language === "ja" ? japanesePauseLength : pauseLength;
+  if (segment.trailing >= silence || segment.length >= maxSegment) finishSegment(current);
+}
+
+function addAudio(current, samples) {
+  if (current.language === "ja") {
+    for (let offset = 0; offset < samples.length; offset += japaneseFrameSize) {
+      addFrame(current, samples.subarray(offset, offset + japaneseFrameSize), 10);
+    }
+  } else {
+    addFrame(current, samples, 2);
+  }
 }
 
 async function runDecoder() {
@@ -111,6 +126,7 @@ async function runDecoder() {
   decoding = true;
   try {
     let text = segment.lastText;
+    let update = false;
     // Reuse the last preview when only trailing silence has arrived.
     if (segment.decoded !== voiced) {
       const samples = new Float32Array(length - segment.trailing);
@@ -127,10 +143,12 @@ async function runDecoder() {
         task: "transcribe",
         max_new_tokens: 128,
       });
-      text = output.text.trim() || segment.lastText;
+      const recognized = output.text.trim();
+      update = Boolean(recognized);
+      text = recognized || segment.lastText;
     }
     if (session !== current) return;
-    if (text && (final || text !== segment.lastText)) {
+    if (text && (final || update)) {
       globalThis.postMessage({ id: current.id, type: "text", text, final: Boolean(final) });
     }
     segment.lastText = text;
@@ -152,7 +170,7 @@ globalThis.onmessage = async ({ data }) => {
     const current = { id, language: data.language, active: null, finals: [], preRoll: [], stopping: false };
     session = current;
     try {
-      const recognize = await loadModel();
+      const recognize = await loadModel(data.language);
       if (session !== current) return;
       current.recognize = recognize;
       globalThis.postMessage({ id, type: "ready" });
