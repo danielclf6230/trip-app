@@ -4375,8 +4375,9 @@ dependencies = [
 
 [[package]]
 name = "trip-tools"
-version = "1.0.15"
+version = "1.0.16"
 dependencies = [
+ "base64 0.22.1",
  "cc",
  "log",
  "serde",
@@ -4387,6 +4388,7 @@ dependencies = [
  "tauri-plugin-opener",
  "tauri-plugin-process",
  "tauri-plugin-updater",
+ "tempfile",
 ]
 
 [[package]]

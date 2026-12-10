@@ -98,9 +98,14 @@ export default function ScheduleImport({ days, onImport, onRestore }) {
     }
   }
 
-  function template() {
-    downloadFile('\uFEFFday,place,time,duration,note\r\n1,Senso-ji Temple,09:00,1 hour,Explore the temple\r\n1,"Lunch, near the station",12:00,1 hour,\r\n',
-      'text/csv;charset=utf-8', 'trip-schedule-template.csv');
+  async function template() {
+    setError('');
+    try {
+      await downloadFile('\uFEFFday,place,time,duration,note\r\n1,Senso-ji Temple,09:00,1 hour,Explore the temple\r\n1,"Lunch, near the station",12:00,1 hour,\r\n',
+        'text/csv;charset=utf-8', 'trip-schedule-template.csv');
+    } catch (failure) {
+      setError('Could not save the CSV template. ' + (failure.message ?? failure));
+    }
   }
 
   return <>

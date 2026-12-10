@@ -1,5 +1,19 @@
-export function downloadFile(contents, type, filename) {
-  const url = URL.createObjectURL(new Blob([contents], { type }));
+import { invoke, isTauri } from "@tauri-apps/api/core";
+
+export async function downloadFile(contents, type, filename) {
+  const file = new Blob([contents], { type });
+  if (isTauri() && await invoke("native_schedule_export_available")) {
+    const encoded = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(",")[1]);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(file);
+    });
+    await invoke("save_schedule_file", { filename, encoded });
+    return;
+  }
+
+  const url = URL.createObjectURL(file);
   const link = document.createElement("a");
   link.href = url;
   link.download = filename;

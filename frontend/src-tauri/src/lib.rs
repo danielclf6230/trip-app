@@ -1,3 +1,4 @@
+mod schedule_export;
 mod speech;
 
 #[tauri::command]
@@ -16,6 +17,8 @@ pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             app_update_platform,
+            schedule_export::native_schedule_export_available,
+            schedule_export::save_schedule_file,
             speech::native_speech_available,
             speech::recognize_native_speech,
             speech::finish_native_speech
@@ -25,6 +28,7 @@ pub fn run() {
             {
                 app.handle().plugin(tauri_plugin_opener::init())?;
                 app.handle().plugin(speech::android_plugin())?;
+                app.handle().plugin(schedule_export::android_plugin())?;
             }
             #[cfg(any(target_os = "windows", target_os = "macos"))]
             {
