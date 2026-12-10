@@ -7,6 +7,7 @@ const { version } = JSON.parse(readFileSync(new URL('./src-tauri/tauri.conf.json
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react()],
+  worker: { format: "es" },
   define: { 'import.meta.env.VITE_APP_VERSION': JSON.stringify(version) },
   clearScreen: false,
   server: {

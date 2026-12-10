@@ -82,7 +82,7 @@ export function transcribeBrowserSpeech(samples, language, signal, onTranscribin
   return new Promise((resolve, reject) => {
     signal.throwIfAborted();
     const worker = new Worker(new URL("./browserSpeech.worker.js", import.meta.url), { type: "module" });
-    const timer = setTimeout(() => finish(new Error("Speech recognition timed out. Try again or use keyboard dictation.")), 120000);
+    const timer = setTimeout(() => finish(new Error("Speech recognition timed out. Try again.")), 120000);
 
     function finish(error, text) {
       clearTimeout(timer);
@@ -100,9 +100,9 @@ export function transcribeBrowserSpeech(samples, language, signal, onTranscribin
     worker.onmessage = ({ data }) => {
       if (data.status === "transcribing") onTranscribing();
       else if (data.status === "success") finish(null, data.text);
-      else finish(new Error("Couldn’t recognize speech on this device. Try again or use keyboard dictation."));
+      else finish(new Error("Couldn’t recognize speech on this device. Try again."));
     };
-    worker.onerror = () => finish(new Error("Couldn’t load browser speech recognition. Try again or use keyboard dictation."));
+    worker.onerror = () => finish(new Error("Couldn’t load browser speech recognition. Try again."));
     worker.postMessage({ samples, language }, [samples.buffer]);
   });
 }
