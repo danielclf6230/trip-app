@@ -1,11 +1,11 @@
 {
-  "version": "1.0.15",
-  "notes": "Photo translation uses one photo picker, and results fit and scroll on phones.",
-  "pub_date": "2026-12-10T01:50:58.124Z",
+  "version": "1.0.16",
+  "notes": "Save schedule CSV files and PDF trip reports using the system file picker on Android and iPhone.",
+  "pub_date": "2026-12-10T02:01:18.377Z",
   "platforms": {
     "darwin-aarch64": {
-      "s3Key": "releases/1.0.15/Trip-Tools.app.tar.gz",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUN25sZ3luUTJMZGRPcE9GTjNjSWtvNFRReXcxeFFXaytERXdrYVFsbzRHQWRocnlUalpPcFh6OEt2TmkxWmxLM0FubUZkaUt2b250YUZDU3Ird2dLWWNSNCttWnFMZkFJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODY3Mzc5CWZpbGU6VHJpcCBUb29scy5hcHAudGFyLmd6CXZlcnNpb246MS4wLjE1CjdXZlZ6R0ZHME5CdHZ2dm1vVEFzN2NFWFZXc1d3ZytqdEFpcHY0UmFRYk9uYkpIRzV4QU15UzZXcHNoUXRxTHlEeU81RWJlWnYxbG1tQVV0VWh2T0FRPT0K"
+      "s3Key": "releases/1.0.16/Trip-Tools.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUN25sZ3luUTJMZGUzMU5rZVpZWjNwYTJMdWVhQlZSN3BzYzhjcGdNb0NyOXlBYlN3MEsyV0pvTlFFSkZ2ZWpObmUxZDZzYXVaOW9ucUlYQ1lGOWJraytzTE8wMUtFc1F3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODY3ODc2CWZpbGU6VHJpcCBUb29scy5hcHAudGFyLmd6CXZlcnNpb246MS4wLjE2CllyWHgvcWVyTHlrU0ZkRmtNZVpqNU9GMnpNMXZUSDdEYWxia3ZyN05xYjU4OTR4dXQwQVQ4K2lrRStzMXZhTy9lYklWcnZmeE81cUNxMGpFV2h4N0N3PT0K"
     }
   }
 }
