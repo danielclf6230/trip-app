@@ -1,3 +1,5 @@
+mod speech;
+
 #[tauri::command]
 fn app_update_platform() -> &'static str {
     if cfg!(target_os = "android") {
@@ -12,13 +14,22 @@ fn app_update_platform() -> &'static str {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![app_update_platform])
+        .invoke_handler(tauri::generate_handler![
+            app_update_platform,
+            speech::native_speech_available,
+            speech::recognize_native_speech,
+            speech::finish_native_speech
+        ])
         .setup(|app| {
             #[cfg(target_os = "android")]
-            app.handle().plugin(tauri_plugin_opener::init())?;
+            {
+                app.handle().plugin(tauri_plugin_opener::init())?;
+                app.handle().plugin(speech::android_plugin())?;
+            }
             #[cfg(any(target_os = "windows", target_os = "macos"))]
             {
-                app.handle().plugin(tauri_plugin_updater::Builder::new().build())?;
+                app.handle()
+                    .plugin(tauri_plugin_updater::Builder::new().build())?;
                 app.handle().plugin(tauri_plugin_process::init())?;
             }
             if cfg!(debug_assertions) {

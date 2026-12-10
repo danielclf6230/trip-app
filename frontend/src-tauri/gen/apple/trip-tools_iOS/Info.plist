@@ -42,5 +42,9 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Use the microphone to capture speech for voice translation.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Use system speech recognition to turn what you say into text for translation.</string>
 </dict>
 </plist>

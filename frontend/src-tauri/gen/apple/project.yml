@@ -46,6 +46,8 @@ targets:
       properties:
         LSRequiresIPhoneOS: true
         NSCameraUsageDescription: Use the camera to scan receipts, menus, and signs.
+        NSMicrophoneUsageDescription: Use the microphone to capture speech for voice translation.
+        NSSpeechRecognitionUsageDescription: Use system speech recognition to turn what you say into text for translation.
         UILaunchStoryboardName: LaunchScreen
         UIRequiredDeviceCapabilities: [arm64, metal]
         UISupportedInterfaceOrientations:
@@ -78,6 +80,8 @@ targets:
     dependencies:
       - framework: libapp.a
         embed: false
+      - sdk: AVFoundation.framework
+      - sdk: Speech.framework
       - sdk: CoreGraphics.framework
       - sdk: Metal.framework
       - sdk: MetalKit.framework

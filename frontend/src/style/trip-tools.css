@@ -395,6 +395,19 @@ html.trip-is-loading,
   min-height: 44px;
 }
 
+.voice-actions .translate-icon-button,
+.translate-upload .translate-icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+}
+
+.translate-icon-button svg {
+  width: 22px;
+  height: 22px;
+}
+
 .voice-actions button:disabled,
 .voice-swap:disabled,
 .translate-upload .trip-file-button:has(input:disabled) {

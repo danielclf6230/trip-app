@@ -4377,6 +4377,7 @@ dependencies = [
 name = "trip-tools"
 version = "1.0.13"
 dependencies = [
+ "cc",
  "log",
  "serde",
  "serde_json",

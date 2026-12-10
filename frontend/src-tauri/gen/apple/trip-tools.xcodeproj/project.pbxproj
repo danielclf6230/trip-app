@@ -19,6 +19,8 @@
 		B99C6D7631D302B65152B806 /* QuartzCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8882C4239168A4B50F78AF0B /* QuartzCore.framework */; };
 		C60EAA1B2F2D8385DFA2E25F /* libapp.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 79D67EFFD34CFFB1249D1760 /* libapp.a */; };
 		FC56FA87D5460BD745BB1A1A /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B2FA6B358D81D855C4498EE5 /* Security.framework */; };
+		A70BF733CAF16BCF6444F02E /* Speech.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 792BF8A1DCB5D1DCDBC73923 /* Speech.framework */; };
+		C295DFC2DDFA226B954EF546 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 929292F4BFBDD408C154C227 /* AVFoundation.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -40,6 +42,10 @@
 		B2FA6B358D81D855C4498EE5 /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
 		C3224983758D36504C00BA73 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		E1675ADA8A5BD704EA29DDEA /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		6B08C2A290D7A7D001324A93 /* speech.rs */ = {isa = PBXFileReference; path = speech.rs; sourceTree = "<group>"; };
+		792BF8A1DCB5D1DCDBC73923 /* Speech.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Speech.framework; path = System/Library/Frameworks/Speech.framework; sourceTree = SDKROOT; };
+		7ADD5C60C56026BDCCB38B91 /* apple_speech.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = apple_speech.m; sourceTree = "<group>"; };
+		929292F4BFBDD408C154C227 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -48,6 +54,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				C60EAA1B2F2D8385DFA2E25F /* libapp.a in Frameworks */,
+				C295DFC2DDFA226B954EF546 /* AVFoundation.framework in Frameworks */,
+				A70BF733CAF16BCF6444F02E /* Speech.framework in Frameworks */,
 				3598F3897B167FD48355FAD5 /* CoreGraphics.framework in Frameworks */,
 				7994AFF83197F039BFB73197 /* Metal.framework in Frameworks */,
 				106615F55285CC6E56D69A97 /* MetalKit.framework in Frameworks */,
@@ -64,6 +72,8 @@
 		551752B070E2E1EEC5A0FC84 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
+				929292F4BFBDD408C154C227 /* AVFoundation.framework */,
+				792BF8A1DCB5D1DCDBC73923 /* Speech.framework */,
 				10074DC5757F392799B083D9 /* CoreGraphics.framework */,
 				79D67EFFD34CFFB1249D1760 /* libapp.a */,
 				B19DAF07A72A9106E2EFE52D /* Metal.framework */,
@@ -87,6 +97,8 @@
 		90A25C202A155B893FFAC797 /* src */ = {
 			isa = PBXGroup;
 			children = (
+				7ADD5C60C56026BDCCB38B91 /* apple_speech.m */,
+				6B08C2A290D7A7D001324A93 /* speech.rs */,
 				70B1A347FAC255428A654ED5 /* lib.rs */,
 				024E85F3D86868721F8FCD57 /* main.rs */,
 			);

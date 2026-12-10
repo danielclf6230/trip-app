@@ -1,13 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { translateLines } from "./api";
 import { translationLanguages } from "./ocr";
+import TranslateIcon from "./TranslateIcon";
 
-const voiceLanguages = [
-  { code: "yue", label: "Cantonese" },
-  ...translationLanguages,
-];
 const speechLocales = {
-  yue: "zh-HK",
   en: "en-US",
   ja: "ja-JP",
   "zh-Hant": "zh-TW",
@@ -25,39 +22,53 @@ const speechLocales = {
 };
 const maxLength = 300;
 const recognitionErrors = {
-  "not-allowed": "Allow microphone access to speak, or type below.",
+  "not-allowed": "Allow microphone access in your browser settings and try again.",
+  "service-not-allowed": "This browser blocked speech recognition. Try keyboard dictation.",
   "audio-capture": "No microphone was found. You can type below.",
   "language-not-supported": "Your device couldn’t recognize this language. Try keyboard dictation or type below.",
   "no-speech": "No speech was heard. Try again or type below.",
+  network: "The browser’s speech service couldn’t connect. Try again or use keyboard dictation.",
 };
+let nextSpeechSession = Date.now() * 1000;
 
 export default function VoiceTranslate({ tripId, destinationLanguage, service }) {
-  const [from, setFrom] = useState("yue");
+  const [from, setFrom] = useState(destinationLanguage === "en" ? "zh-Hant" : "en");
   const [to, setTo] = useState(destinationLanguage);
   const [source, setSource] = useState("");
   const [result, setResult] = useState("");
   const [listening, setListening] = useState(false);
-  const [recognitionBlocked, setRecognitionBlocked] = useState(false);
+  const [nativeSpeech, setNativeSpeech] = useState(() => isTauri() ? null : false);
   const [translating, setTranslating] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState("");
   const recognition = useRef(null);
-  const returningToCantonese = useRef(false);
   const sourceField = useRef(null);
   const pending = useRef(null);
   const speech = useRef(null);
   const Recognition = globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition;
-  const useKeyboard = !Recognition || recognitionBlocked;
+  const keyboardOnly = nativeSpeech === false && !Recognition;
 
-  useEffect(() => () => {
-    const session = recognition.current;
-    recognition.current = null;
-    session?.abort();
-    pending.current?.abort();
-    if (speech.current) {
-      speech.current = null;
-      globalThis.speechSynthesis?.cancel();
+  useEffect(() => {
+    let active = true;
+    if (isTauri()) {
+      invoke("native_speech_available").then((available) => {
+        if (active) setNativeSpeech(available);
+      }).catch(() => {
+        if (active) setNativeSpeech(false);
+      });
     }
+    return () => {
+      active = false;
+      const session = recognition.current;
+      recognition.current = null;
+      session?.abort();
+      pending.current?.abort();
+      pending.current = null;
+      if (speech.current) {
+        speech.current = null;
+        globalThis.speechSynthesis?.cancel();
+      }
+    };
   }, []);
 
   function clearTranslation() {
@@ -102,8 +113,30 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
       recognition.current.stop();
       return;
     }
-    clearTranslation();
-    setSource("");
+    setError("");
+    if (nativeSpeech) {
+      clearTranslation();
+      const id = ++nextSpeechSession;
+      const finish = (cancel) => invoke("finish_native_speech", { id, cancel }).catch(() => {});
+      const session = { stop: () => finish(false), abort: () => finish(true) };
+      recognition.current = session;
+      setListening(true);
+      invoke("recognize_native_speech", { id, locale: speechLocales[from] }).then((transcript) => {
+        if (recognition.current !== session) return;
+        const text = transcript.trim().slice(0, maxLength);
+        if (text) {
+          setSource(text);
+          void translate(text);
+        }
+      }).catch((failure) => {
+        if (recognition.current === session) setError(failure?.message || String(failure));
+      }).finally(() => {
+        if (recognition.current !== session) return;
+        recognition.current = null;
+        setListening(false);
+      });
+      return;
+    }
     try {
       const session = new Recognition();
       recognition.current = session;
@@ -127,10 +160,6 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
         if (recognition.current !== session) return;
         recognition.current = null;
         setListening(false);
-        if (code === "service-not-allowed") {
-          setRecognitionBlocked(true);
-          return;
-        }
         setError(recognitionErrors[code] ?? "Speech recognition failed. Try again or type below.");
       };
       session.onend = () => {
@@ -138,8 +167,10 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
         recognition.current = null;
         setListening(false);
         if (!completed && lastHeard) void translate(lastHeard);
+        if (!lastHeard) setError(recognitionErrors["no-speech"]);
       };
       session.start();
+      clearTranslation();
       setListening(true);
     } catch {
       recognition.current = null;
@@ -157,7 +188,7 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
     const locale = speechLocales[to];
     const normalize = (language) => language.toLowerCase().replaceAll("_", "-");
     const voices = synth.getVoices();
-    const primary = to === "yue" ? "yue" : locale.split("-")[0].toLowerCase();
+    const primary = locale.split("-")[0].toLowerCase();
     const voice = voices.find((item) => normalize(item.lang) === normalize(locale)) ??
       voices.find((item) => primary !== "zh" && normalize(item.lang).split("-")[0] === primary);
     if (voices.length && !voice) {
@@ -186,24 +217,24 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
   }
 
   const ready = Boolean(service?.configured);
+  const microphoneLabel = listening ? "Stop listening" : "Start speaking";
+  const playbackLabel = playing ? "Playing translation" : "Play translation";
   return <section className="translate-card voice-translate" aria-labelledby="voice-heading">
     <h3 id="voice-heading">Voice translation</h3>
     <div className="translate-controls voice-languages">
       <label>Speak in
         <select value={from} disabled={listening} onChange={(event) => {
-          returningToCantonese.current = false;
           setFrom(event.target.value);
           setSource("");
           clearTranslation();
         }}>
-          {voiceLanguages.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
+          {translationLanguages.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
         </select>
       </label>
       <button type="button" className="outline-btn voice-swap" aria-label="Swap languages" title="Swap languages"
-        disabled={listening || (from === to && !returningToCantonese.current)} onClick={() => {
-          setFrom(returningToCantonese.current ? "yue" : to);
-          setTo(from === "yue" ? "zh-Hant" : from);
-          returningToCantonese.current = from === "yue";
+        disabled={listening || from === to} onClick={() => {
+          setFrom(to);
+          setTo(from);
           setSource("");
           clearTranslation();
         }}>
@@ -212,7 +243,6 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
       </button>
       <label>Translate speech to
         <select value={to} disabled={listening} onChange={(event) => {
-          returningToCantonese.current = false;
           setTo(event.target.value);
           clearTranslation();
         }}>
@@ -221,14 +251,18 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
       </label>
     </div>
     <div className="voice-actions">
-      {useKeyboard ? <button type="button" className="outline-btn" onClick={() => sourceField.current?.focus()}>
-        Use keyboard dictation
-      </button> : <button type="button" className="primary-btn" disabled={!ready} onClick={toggleListening}>
-        {listening ? "Stop listening" : "Start speaking"}
+      {!keyboardOnly && <button type="button" className="primary-btn translate-icon-button"
+        aria-label={microphoneLabel} title={microphoneLabel}
+        disabled={nativeSpeech === null} onClick={toggleListening}>
+        <TranslateIcon name={listening ? "stop" : "microphone"} />
       </button>}
+      <button type="button" className="outline-btn translate-icon-button" aria-label="Use keyboard dictation"
+        title="Use keyboard dictation" disabled={listening} onClick={() => sourceField.current?.focus()}>
+        <TranslateIcon name="keyboard" />
+      </button>
       <span className="translate-status" role="status">
-        {translating ? "Translating…" : listening ? "Listening…" : useKeyboard
-          ? "In-page speech is unavailable. Tap your keyboard’s microphone, then tap Translate text." : ""}
+        {listening ? "Listening…" : translating ? "Translating…" : keyboardOnly
+          ? "Use your keyboard’s microphone to dictate into Original." : ""}
       </span>
     </div>
     <div className="voice-fields">
@@ -242,12 +276,15 @@ export default function VoiceTranslate({ tripId, destinationLanguage, service })
       </div>
     </div>
     {result ? <div className="voice-actions">
-      <button type="button" className="primary-btn" disabled={playing || listening} onClick={playResult}>
-        {playing ? "Playing…" : "Play translation"}
+      <button type="button" className="primary-btn translate-icon-button" aria-label={playbackLabel}
+        title={playbackLabel} disabled={playing || listening} onClick={playResult}>
+        <TranslateIcon name="speaker" />
       </button>
     </div> : source.trim() && !listening && !translating && <div className="voice-actions">
-      <button type="button" className="outline-btn" disabled={!ready}
-        onClick={() => void translate(source)}>Translate text</button>
+      <button type="button" className="outline-btn translate-icon-button" disabled={!ready && from !== to}
+        aria-label="Translate text" title="Translate text" onClick={() => void translate(source)}>
+        <TranslateIcon name="translate" />
+      </button>
     </div>}
     {service && !ready && <p className="translate-status">Online voice translation is unavailable.</p>}
     {error && <p className="translate-status" role="alert">{error}</p>}

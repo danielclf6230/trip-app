@@ -1,3 +1,21 @@
 fn main() {
-    tauri_build::build()
+    if matches!(
+        std::env::var("CARGO_CFG_TARGET_OS").as_deref(),
+        Ok("macos" | "ios")
+    ) {
+        println!("cargo:rerun-if-changed=src/apple_speech.m");
+        for framework in ["Foundation", "AVFoundation"] {
+            println!("cargo:rustc-link-lib=framework={framework}");
+        }
+        if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
+            println!("cargo:rustc-link-arg=-Wl,-weak_framework,Speech");
+        } else {
+            println!("cargo:rustc-link-lib=framework=Speech");
+        }
+        cc::Build::new()
+            .file("src/apple_speech.m")
+            .flag("-fobjc-arc")
+            .compile("trip_speech");
+    }
+    tauri_build::build();
 }

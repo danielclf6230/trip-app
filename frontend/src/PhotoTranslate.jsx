@@ -3,6 +3,7 @@ import { scanTranslationPhoto, translateLines, translationStatus } from "./api";
 import { createOcrWorker, defaultOcrLanguage, fileCanvas, recognizeImage, translationLanguages } from "./ocr";
 import { cleanChineseTranslation, latinOnlyLine, lineRegion, normalizeOcrText, withoutPrice } from "./translationFrame";
 import VoiceTranslate from "./VoiceTranslate";
+import TranslateIcon from "./TranslateIcon";
 import TripSectionTitle from "./TripSectionTitle";
 
 const unreadableTranslations = {
@@ -231,7 +232,7 @@ export default function PhotoTranslate({ trip, tripId }) {
   return <section className="trip-translate" aria-labelledby="translate-heading">
     <TripSectionTitle tab="translate" id="translate-heading" title="Translate"
       text="Translate a conversation or read text in a photo." />
-    <VoiceTranslate tripId={tripId} destinationLanguage={defaultOcrLanguage(trip)} service={service} />
+    <VoiceTranslate key={tripId} tripId={tripId} destinationLanguage={defaultOcrLanguage(trip)} service={service} />
     <section className="translate-card photo-translate" aria-labelledby="photo-heading">
       <h3 id="photo-heading">Photo translation</h3>
       <div className="translate-controls">
@@ -247,8 +248,11 @@ export default function PhotoTranslate({ trip, tripId }) {
         </label>
       </div>
       <div className="translate-upload">
-        <label className="primary-btn trip-file-button">{file ? "Choose another photo" : "Choose photo"}
-          <input type="file" accept="image/*" disabled={busy || service === null} onChange={choosePhoto} />
+        <label className="primary-btn trip-file-button translate-icon-button">
+          <TranslateIcon name="photo" />
+          <input type="file" accept="image/*" aria-label={file ? "Choose another photo" : "Choose photo"}
+            title={file ? "Choose another photo" : "Choose photo"}
+            disabled={busy || service === null} onChange={choosePhoto} />
         </label>
         {file && <span className="translate-filename">{file.name}</span>}
         {file && !busy && !lines.length && <button type="button" className="outline-btn" onClick={() => void scan(file)}>
