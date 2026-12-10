@@ -1,11 +1,11 @@
 {
-  "version": "1.0.14",
+  "version": "1.0.15",
   "notes": "Trip Tools app improvements",
-  "pub_date": "2026-12-10T01:33:24.719Z",
+  "pub_date": "2026-12-10T01:53:07.170Z",
   "platforms": {
     "windows-x86_64": {
-      "s3Key": "releases/1.0.14/Trip-Tools-windows-x86_64-644aadee1bf5f05deef629285f28076df1ecc7a8e651f0d0000dd3d74daa2782.exe",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUcXRiVEQ4c1EzbUttbDlxeGVPaVlyTzROTVVxMEVNQ25CaVF5R3hmRTBiaTZmSlp3Qm5vVE51akJOQnIzamVRTGJyRDc2VUhmVGhWWnRwbndiTXArVWlqUW4zNWdUVFE0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODY2Mzk2CWZpbGU6VHJpcCBUb29sc18xLjAuMTRfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjEuMC4xNAovaXNqMkk5ZElnY0psWGRxRjYxRWdSVjQ0M1NsMHNnMm5ubW9TQkkvaTJmcUZEc3gyVmQrT1o4WStBQVRPU1RQNWlGSWgxK1JaK3B0Lzk4Snh0RWpBdz09Cg=="
+      "s3Key": "releases/1.0.15/Trip-Tools-windows-x86_64-9905e80d1fa5e8180c94b061a72c6fa495a735032a440b7bcf386da8a8090f03.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUcXRiVEQ4c1EzbUd3ZHo5ajR3eFM0a0tYelRRcnUyWmpDV3hzNE5hQjNWWTJWOVpMekdJL3VEa0JocHpUZ3FpV2NBOFBVdE81RmhWRGtIOUZFUG91bUhpMnY0SVI1MVFJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODY3NTc5CWZpbGU6VHJpcCBUb29sc18xLjAuMTVfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjEuMC4xNQpXTks1V3RHQUhiSlhXUXg3RFo2cmc1SE1GTmRZNjJoOTR0S1NrWHd6UnlPU2d2OXVWb3JrTTJGa0lGdXNkTDVKazFFUExpdytqYndsZTg2RUVDUnNBUT09Cg=="
     }
   }
 }
